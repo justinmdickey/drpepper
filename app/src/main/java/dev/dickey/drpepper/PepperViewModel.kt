@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import dev.dickey.drpepper.data.AppSettings
 import dev.dickey.drpepper.data.EntryDraft
 import dev.dickey.drpepper.data.PepperEntry
-import dev.dickey.drpepper.data.SampleData
 import dev.dickey.drpepper.data.ThemeMode
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -21,15 +20,6 @@ class PepperViewModel(private val app: PepperApp) : ViewModel() {
 
     val appSettings: StateFlow<AppSettings> = settings.settings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppSettings())
-
-    init {
-        viewModelScope.launch {
-            if (!settings.seeded() && repo.count() == 0) {
-                repo.addAll(SampleData.drafts())
-                settings.setSeeded(true)
-            }
-        }
-    }
 
     fun add(draft: EntryDraft) = viewModelScope.launch { repo.add(draft) }
     fun addAll(drafts: List<EntryDraft>) = viewModelScope.launch { repo.addAll(drafts) }
