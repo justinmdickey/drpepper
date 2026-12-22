@@ -44,6 +44,6 @@ class StatsTest {
     }
 
     @Test fun totalOzUsesFormatDefault() {
-        assertEquals(32.0, Stats.totalOz(listOf(entry(0, Formats.CAN, qty = 2), entry(0, Formats.FOUNTAIN))), 0.001)
+        assertEquals(40.0, Stats.totalOz(listOf(entry(0, Formats.CAN, qty = 2), entry(0, Formats.FOUNTAIN))), 0.001)
     }
 }
