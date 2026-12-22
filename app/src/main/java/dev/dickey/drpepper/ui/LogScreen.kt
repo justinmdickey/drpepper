@@ -7,21 +7,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,19 +59,19 @@ fun LogScreen(
     var more by remember { mutableStateOf(editing != null) }
 
     if (showPicker) {
-        val state = rememberDatePickerState(
-            initialSelectedDateMillis = date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        )
-        DatePickerDialog(
-            onDismissRequest = { showPicker = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    state.selectedDateMillis?.let { date = Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate() }
-                    showPicker = false
-                }) { Text("Done") }
+        // Native Android calendar dialog (android.app.DatePickerDialog) - the familiar one.
+        val native = android.app.DatePickerDialog(
+            androidx.compose.ui.platform.LocalContext.current,
+            { _, y, m, d ->
+                runCatching { date = LocalDate.of(y, m + 1, d) }
             },
-            dismissButton = { TextButton(onClick = { showPicker = false }) { Text("Cancel") } }
-        ) { DatePicker(state = state) }
+            date.year, date.monthValue - 1, date.dayOfMonth
+        ).apply {
+            setTitle("Pick a date")
+            setOnCancelListener { showPicker = false }
+        }
+        // Show once, then drop the flag.
+        androidx.compose.runtime.LaunchedEffect(Unit) { native.show(); showPicker = false }
     }
 
     Column(
@@ -149,6 +147,7 @@ fun LogScreen(
 
         Spacer(Modifier.height(4.dp))
         Button(
+            modifier = Modifier.align(androidx.compose.ui.Alignment.End).width(160.dp),
             onClick = {
                 val cents = price.toDoubleOrNull()?.let { (it * 100).toInt() } ?: 0
                 onSave(
@@ -157,7 +156,6 @@ fun LogScreen(
                     editing
                 )
             },
-            modifier = Modifier.fillMaxWidth(0.5f)
         ) { Text(if (editing == null) "Save" else "Save changes") }
 
         if (editing != null) {
