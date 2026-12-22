@@ -21,7 +21,7 @@ val Accents = linkedMapOf(
     "Green" to Color(0xFF6CC56F)
 )
 
-private fun scheme(dark: Boolean, accent: Color) {
+private fun scheme(dark: Boolean, accent: Color): androidx.compose.material3.ColorScheme {
     // Dark red needs white text; the bright accents keep black.
     val onAccent = if (accent == Color(0xFFA6192E)) Color.White else Color.Black
     return if (dark) darkColorScheme(
