@@ -59,7 +59,11 @@ class UpdateChecker(
             val req = Request.Builder().url(url).build()
             http.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return@runCatching false
-                resp.body?.byteStream()?.use { input -> target.outputStream().use(input::copy) }
+                val input = resp.body?.byteStream() ?: return@runCatching false
+                input.use { stream ->
+                    val out = target.outputStream()
+                    out.use { sink -> stream.copyTo(sink) }
+                }
             }
             true
         }.getOrDefault(false)
