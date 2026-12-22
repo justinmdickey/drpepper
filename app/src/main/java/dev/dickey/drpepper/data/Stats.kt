@@ -1,0 +1,71 @@
+package dev.dickey.drpepper.data
+
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+
+data class DayCount(val date: LocalDate, val count: Int)
+
+object Stats {
+    fun total(entries: List<PepperEntry>): Int = entries.sumOf { it.quantity }
+
+    fun byFormat(entries: List<PepperEntry>): List<Pair<String, Int>> =
+        entries.groupingBy { it.format }.fold(0) { acc, e -> acc + e.quantity }
+            .entries.sortedByDescending { it.value }.map { it.key to it.value }
+
+    fun byVariant(entries: List<PepperEntry>): List<Pair<String, Int>> =
+        entries.groupingBy { it.variant }.fold(0) { acc, e -> acc + e.quantity }
+            .entries.sortedByDescending { it.value }.map { it.key to it.value }
+
+    fun byLocation(entries: List<PepperEntry>): List<Pair<String, Int>> =
+        entries.filter { it.location.isNotBlank() }
+            .groupingBy { it.location.trim() }.fold(0) { acc, e -> acc + e.quantity }
+            .entries.sortedByDescending { it.value }.take(8).map { it.key to it.value }
+
+    fun ratingDistribution(entries: List<PepperEntry>): List<Pair<Int, Int>> =
+        (1..5).map { star -> star to entries.count { it.rating == star } }
+
+    fun averageRating(entries: List<PepperEntry>): Double {
+        val rated = entries.filter { it.rating > 0 }
+        return if (rated.isEmpty()) 0.0 else rated.map { it.rating }.average()
+    }
+
+    fun totalOz(entries: List<PepperEntry>): Double =
+        entries.sumOf { (if (it.sizeOz > 0) it.sizeOz else Formats.defaultOz(it.format)) * it.quantity }
+
+    /** One row per day, oldest to newest, zero-filled. */
+    fun lastNDays(entries: List<PepperEntry>, days: Int, today: LocalDate = LocalDate.now()): List<DayCount> {
+        val start = today.minusDays((days - 1).toLong())
+        val perDay = entries.groupingBy { it.date() }.fold(0) { acc, e -> acc + e.quantity }
+        return (0 until days).map { offset ->
+            val d = start.plusDays(offset.toLong())
+            DayCount(d, perDay[d] ?: 0)
+        }
+    }
+
+    fun thisWeek(entries: List<PepperEntry>, today: LocalDate = LocalDate.now()): Int =
+        entries.filter { !it.date().isBefore(today.minusDays(6)) }.sumOf { it.quantity }
+
+    /** Consecutive days ending today (or yesterday, if today has none yet) with at least one entry. */
+    fun currentStreak(entries: List<PepperEntry>, today: LocalDate = LocalDate.now()): Int {
+        val days = entries.map { it.date() }.toSet()
+        var cursor = if (today in days) today else today.minusDays(1)
+        if (cursor !in days) return 0
+        var streak = 0
+        while (cursor in days) {
+            streak++
+            cursor = cursor.minusDays(1)
+        }
+        return streak
+    }
+
+    fun favoriteFormat(entries: List<PepperEntry>): String? =
+        byFormat(entries).firstOrNull()?.let { Formats.label(it.first) }
+
+    fun favoriteLocation(entries: List<PepperEntry>): String? =
+        byLocation(entries).firstOrNull()?.first
+
+    fun daysSinceFirst(entries: List<PepperEntry>): Long? {
+        if (entries.isEmpty()) return null
+        return ChronoUnit.DAYS.between(entries.minOf { it.date() }, LocalDate.now()) + 1
+    }
+}

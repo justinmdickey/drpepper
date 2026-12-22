@@ -1,0 +1,44 @@
+# Unit tests + minified release build on PRs and agent/** pushes. No secrets.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main, "agent/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Android SDK pieces the project needs
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;37.0.0" > /dev/null || [ $? -eq 141 ]
+      - name: Unit tests
+        run: ./gradlew --max-workers=4 --console=plain testDebugUnitTest
+      - name: Minified release build (unsigned)
+        run: ./gradlew --max-workers=4 --console=plain assembleRelease
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always() && startsWith(github.ref, 'refs/heads/agent/')
+        with:
+          name: review
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: failure()
+        with:
+          name: reports
+          path: app/build/reports/**
+          if-no-files-found: ignore
