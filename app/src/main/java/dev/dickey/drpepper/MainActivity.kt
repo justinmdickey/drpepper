@@ -10,6 +10,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.dickey.drpepper.ui.AppRoot
+import dev.dickey.drpepper.ui.UpdateBanner
 import dev.dickey.drpepper.ui.PepperTheme
 
 class MainActivity : ComponentActivity() {
@@ -25,7 +26,9 @@ class MainActivity : ComponentActivity() {
             })
             val settings by vm.appSettings.collectAsState()
             PepperTheme(mode = settings.themeMode, accentName = settings.accent) {
-                AppRoot(app = app, vm = vm)
+                UpdateBanner(app = app) {
+                    AppRoot(app = app, vm = vm)
+                }
             }
         }
     }

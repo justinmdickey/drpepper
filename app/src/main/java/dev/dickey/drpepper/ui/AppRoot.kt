@@ -44,8 +44,8 @@ fun AppRoot(app: PepperApp, vm: PepperViewModel) {
             NavigationBar {
                 Tab.entries.forEach { t ->
                     NavigationBarItem(
-                        selected = tab == t,
-                        onClick = { tab = t },
+                        selected = tab == t && !showImport,
+                        onClick = { showImport = false; tab = t },
                         icon = { Icon(t.icon, contentDescription = t.label) },
                         label = { Text(t.label) }
                     )
