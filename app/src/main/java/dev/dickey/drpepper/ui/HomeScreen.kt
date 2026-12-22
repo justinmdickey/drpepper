@@ -107,7 +107,3 @@ fun prettyDate(d: LocalDate): String {
         else -> d.toString()
     }
 }
-
-private fun Modifier.border1dp(): Modifier = this.then(
-    androidx.compose.foundation.border(1.dp, FizzLine, CircleShape)
-)
