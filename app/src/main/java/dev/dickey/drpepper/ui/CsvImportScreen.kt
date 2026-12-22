@@ -63,7 +63,7 @@ fun CsvImportScreen(
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
             runCatching {
-                ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.readText()
+                ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.readText().orEmpty()
             }.onSuccess { text = it; preview(it) }
         }
     }
