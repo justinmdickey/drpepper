@@ -14,7 +14,7 @@ enum class ThemeMode { SYSTEM, DARK, LIGHT }
 
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.DARK,
-    val accent: String = "Gold"
+    val accent: String = "Dr Pepper"
 )
 
 class SettingsStore(private val context: Context) {
@@ -26,7 +26,7 @@ class SettingsStore(private val context: Context) {
     val settings: Flow<AppSettings> = context.dataStore.data.map { prefs ->
         AppSettings(
             themeMode = runCatching { ThemeMode.valueOf(prefs[Keys.THEME] ?: "DARK") }.getOrDefault(ThemeMode.DARK),
-            accent = prefs[Keys.ACCENT] ?: "Gold"
+            accent = prefs[Keys.ACCENT] ?: "Dr Pepper"
         )
     }
 

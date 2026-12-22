@@ -15,7 +15,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarBorder
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -45,6 +44,10 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
+/**
+ * One-tap log: pick Can / Fountain / Bottle, add a place, done.
+ * Variant, price, size and notes live under "More details".
+ */
 @Composable
 fun LogScreen(
     recentLocations: List<String>,
@@ -62,6 +65,7 @@ fun LogScreen(
     var price by remember(editing?.id) { mutableStateOf(if ((editing?.priceCents ?: 0) > 0) "%.2f".format((editing!!.priceCents / 100.0)) else "") }
     var sizeOz by remember(editing?.id) { mutableStateOf(if ((editing?.sizeOz ?: 0.0) > 0) editing!!.sizeOz.toString() else "") }
     var notes by remember(editing?.id) { mutableStateOf(editing?.notes.orEmpty()) }
+    var more by remember { mutableStateOf(editing != null) }
 
     if (showPicker) {
         val state = rememberDatePickerState(
@@ -85,15 +89,30 @@ fun LogScreen(
     ) {
         Text(if (editing == null) "Log a Dr Pepper" else "Edit entry", style = MaterialTheme.typography.titleLarge)
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Date", style = MaterialTheme.typography.bodyMedium)
-            Spacer(Modifier.weight(1f))
-            OutlinedButton(onClick = { showPicker = true }) { Text(date.toString()) }
+        // The whole form, in three taps: format, place, save.
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(Formats.CAN to "Can", Formats.FOUNTAIN to "Fountain", Formats.BOTTLE to "Bottle").forEach { (key, label) ->
+                val selected = format == key || (key == Formats.BOTTLE && format.startsWith("bottle"))
+                FilterChip(
+                    selected = selected,
+                    onClick = { format = if (key == Formats.BOTTLE && format != Formats.BOTTLE) format else key },
+                    label = { Text(label) },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+        // Bottle sizes only appear once Bottle is picked.
+        if (format == Formats.BOTTLE || format.startsWith("bottle_")) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(Formats.BOTTLE to "Plain", Formats.BOTTLE_12OZ to "12 oz", Formats.BOTTLE_20OZ to "20 oz", Formats.BOTTLE_2L to "2 L").forEach { (key, label) ->
+                    FilterChip(selected = format == key, onClick = { format = key }, label = { Text(label) })
+                }
+            }
         }
 
         OutlinedTextField(
             value = location, onValueChange = { location = it },
-            label = { Text("Location") }, placeholder = { Text("Sonic, home, Kroger…") },
+            label = { Text("Where") }, placeholder = { Text("Home, Sonic, work…") },
             modifier = Modifier.fillMaxWidth()
         )
         if (recentLocations.isNotEmpty()) {
@@ -104,58 +123,51 @@ fun LogScreen(
             }
         }
 
-        Text("Format", style = MaterialTheme.typography.titleSmall)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Formats.all.forEach { f ->
-                FilterChip(selected = format == f, onClick = { format = f }, label = { Text(Formats.label(f)) })
-            }
-        }
-
-        Text("Variant", style = MaterialTheme.typography.titleSmall)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Variants.all.forEach { v ->
-                FilterChip(selected = variant == v, onClick = { variant = v }, label = { Text(v) })
-            }
-        }
-
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Quantity", style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.weight(1f))
             OutlinedButton(onClick = { if (quantity > 1) quantity-- }) { Text("−") }
             Text(" $quantity ", modifier = Modifier.padding(horizontal = 12.dp))
             OutlinedButton(onClick = { quantity++ }) { Text("+") }
-        }
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Rating", style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.weight(1f))
             (1..5).forEach { star ->
                 IconButton(onClick = { rating = if (rating == star) 0 else star }) {
-                    Icon(
-                        if (star <= rating) Icons.Filled.Star else Icons.Outlined.StarBorder,
-                        contentDescription = "$star stars"
-                    )
+                    Icon(if (star <= rating) Icons.Filled.Star else Icons.Outlined.StarBorder, contentDescription = "$star stars")
                 }
             }
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedTextField(
-                value = price, onValueChange = { price = it },
-                label = { Text("Price $") }, modifier = Modifier.weight(1f),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
-            )
-            OutlinedTextField(
-                value = sizeOz, onValueChange = { sizeOz = it },
-                label = { Text("Size oz") }, modifier = Modifier.weight(1f),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
-            )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Date", style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.weight(1f))
+            OutlinedButton(onClick = { showPicker = true }) { Text(date.toString()) }
         }
 
-        OutlinedTextField(
-            value = notes, onValueChange = { notes = it },
-            label = { Text("Notes") }, minLines = 2, modifier = Modifier.fillMaxWidth()
-        )
+        TextButton(onClick = { more = !more }) { Text(if (more) "Hide details" else "More details") }
+        if (more) {
+            Text("Variant", style = MaterialTheme.typography.titleSmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Variants.all.forEach { v ->
+                    FilterChip(selected = variant == v, onClick = { variant = v }, label = { Text(v) })
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = price, onValueChange = { price = it },
+                    label = { Text("Price $") }, modifier = Modifier.weight(1f),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                )
+                OutlinedTextField(
+                    value = sizeOz, onValueChange = { sizeOz = it },
+                    label = { Text("Size oz") }, modifier = Modifier.weight(1f),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                )
+            }
+            OutlinedTextField(
+                value = notes, onValueChange = { notes = it },
+                label = { Text("Notes") }, minLines = 2, modifier = Modifier.fillMaxWidth()
+            )
+        }
 
         Spacer(Modifier.height(4.dp))
         Button(

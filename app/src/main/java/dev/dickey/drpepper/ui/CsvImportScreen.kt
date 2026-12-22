@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -32,15 +33,15 @@ import dev.dickey.drpepper.data.Formats
 import dev.dickey.drpepper.data.PepperEntry
 
 /**
- * Import in the same CSV format as Export. Always previews first:
- * duplicates against existing entries (and repeated rows in the file) are
- * dropped and counted, bad rows are skipped and counted, and nothing is
- * saved until you confirm the checked rows.
+ * Import in the same CSV format as Export. Reached from Settings, not the main nav.
+ * Always previews first: duplicates are dropped and counted, bad rows are skipped,
+ * and nothing is saved until you confirm the checked rows.
  */
 @Composable
 fun CsvImportScreen(
     existing: List<PepperEntry>,
-    onSave: (List<EntryDraft>) -> Unit
+    onSave: (List<EntryDraft>) -> Unit,
+    onBack: () -> Unit
 ) {
     val ctx = LocalContext.current
     var text by remember { mutableStateOf("") }
@@ -60,7 +61,8 @@ fun CsvImportScreen(
         }
     }
 
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+    // OpenDocument grants read permission and shows CSV files most pickers hide.
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             runCatching {
                 ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.readText().orEmpty()
@@ -69,14 +71,17 @@ fun CsvImportScreen(
     }
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Text("Import CSV", style = MaterialTheme.typography.titleLarge)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) { Text("Back") }
+            Text("Import CSV", style = MaterialTheme.typography.titleLarge)
+        }
         Text(
             "Same format as Export: date, location, format, variant, size, quantity, rating, price, notes. Duplicates are skipped.",
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(onClick = { picker.launch("text/*") }) { Text("Choose file") }
+            OutlinedButton(onClick = { picker.launch(arrayOf("text/*", "*/*")) }) { Text("Choose file") }
             Button(onClick = { if (text.isNotBlank()) preview(text) }) { Text("Preview pasted") }
         }
         OutlinedTextField(
@@ -93,7 +98,13 @@ fun CsvImportScreen(
                 },
                 modifier = Modifier.padding(top = 12.dp)
             ) { Text("Save ${selected.count { it }}") }
-            LazyColumn(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        }
+        // weight(1f) gives the list a bounded height; without it the list crashes.
+        if (drafts.isNotEmpty()) {
+            LazyColumn(
+                Modifier.weight(1f).padding(top = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 itemsIndexed(drafts) { i, d ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = selected.getOrElse(i) { true },

@@ -42,7 +42,8 @@ import dev.dickey.drpepper.data.ThemeMode
 fun SettingsScreen(
     vm: PepperViewModel,
     settings: AppSettings,
-    entries: List<PepperEntry>
+    entries: List<PepperEntry>,
+    onImport: () -> Unit
 ) {
     val ctx = LocalContext.current
     var confirmClear by remember { mutableStateOf(false) }
@@ -79,6 +80,7 @@ fun SettingsScreen(
         }
 
         Text("Data", style = MaterialTheme.typography.titleSmall)
+        OutlinedButton(onClick = onImport) { Text("Import CSV") }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedButton(onClick = { share(Exporter.toJson(entries), "drpepper.json") }) { Text("Export JSON") }
             OutlinedButton(onClick = { share(Exporter.toCsv(entries), "drpepper.csv") }) { Text("Export CSV") }

@@ -28,7 +28,6 @@ private enum class Tab(val label: String, val icon: androidx.compose.ui.graphics
     Log("Log", Icons.Filled.Edit),
     History("History", Icons.Filled.List),
     Stats("Stats", Icons.Filled.BarChart),
-    Import("Import", Icons.Filled.Home),
     Settings("Settings", Icons.Filled.Settings)
 }
 
@@ -38,6 +37,7 @@ fun AppRoot(app: PepperApp, vm: PepperViewModel) {
     val settings by vm.appSettings.collectAsState()
     var tab by remember { mutableStateOf(Tab.Log) }
     var editing by remember { mutableStateOf<PepperEntry?>(null) }
+    var showImport by remember { mutableStateOf(false) }
 
     Scaffold(
         bottomBar = {
@@ -54,7 +54,9 @@ fun AppRoot(app: PepperApp, vm: PepperViewModel) {
         }
     ) { inner ->
         androidx.compose.foundation.layout.Box(Modifier.padding(inner)) {
-            when (tab) {
+            if (showImport) {
+                CsvImportScreen(existing = entries, onSave = { vm.addAll(it) }, onBack = { showImport = false })
+            } else when (tab) {
                 Tab.Log -> LogScreen(
                     recentLocations = entries.map { it.location }.filter { it.isNotBlank() }.distinct().take(6),
                     editing = editing,
@@ -76,8 +78,7 @@ fun AppRoot(app: PepperApp, vm: PepperViewModel) {
                     onDelete = { vm.delete(it) }
                 )
                 Tab.Stats -> StatsScreen(entries)
-                Tab.Import -> CsvImportScreen(existing = entries, onSave = { vm.addAll(it) })
-                Tab.Settings -> SettingsScreen(vm = vm, settings = settings, entries = entries)
+                Tab.Settings -> SettingsScreen(vm = vm, settings = settings, entries = entries, onImport = { showImport = true })
             }
         }
     }

@@ -8,8 +8,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import dev.dickey.drpepper.data.ThemeMode
 
-/** Justin Design System accents, in picker order. Gold default. */
+/** Accent picker, in order. Dr Pepper red (#A6192E) is the default for this app. */
 val Accents = linkedMapOf(
+    "Dr Pepper" to Color(0xFFA6192E),
     "Gold" to Color(0xFFE9B949),
     "Orange" to Color(0xFFF08A4B),
     "Red" to Color(0xFFE5646E),
@@ -20,10 +21,12 @@ val Accents = linkedMapOf(
     "Green" to Color(0xFF6CC56F)
 )
 
-private fun scheme(dark: Boolean, accent: Color) =
-    if (dark) darkColorScheme(
+private fun scheme(dark: Boolean, accent: Color) {
+    // Dark red needs white text; the bright accents keep black.
+    val onAccent = if (accent == Color(0xFFA6192E)) Color.White else Color.Black
+    return if (dark) darkColorScheme(
         primary = accent,
-        onPrimary = Color.Black,
+        onPrimary = onAccent,
         primaryContainer = Color(0xFF141414),
         onPrimaryContainer = Color(0xFFF2F2F2),
         background = Color(0xFF000000),
@@ -35,7 +38,7 @@ private fun scheme(dark: Boolean, accent: Color) =
         outline = Color(0xFF1A1A1A)
     ) else lightColorScheme(
         primary = accent,
-        onPrimary = Color.Black,
+        onPrimary = onAccent,
         primaryContainer = Color(0xFFFFF3D6),
         onPrimaryContainer = Color(0xFF161616),
         background = Color(0xFFF1F1EE),
@@ -46,13 +49,14 @@ private fun scheme(dark: Boolean, accent: Color) =
         onSurfaceVariant = Color(0xFF575757),
         outline = Color(0xFFE4E4E0)
     )
+}
 
 @Composable
-fun PepperTheme(mode: ThemeMode = ThemeMode.DARK, accentName: String = "Gold", content: @Composable () -> Unit) {
+fun PepperTheme(mode: ThemeMode = ThemeMode.DARK, accentName: String = "Dr Pepper", content: @Composable () -> Unit) {
     val dark = when (mode) {
         ThemeMode.DARK -> true
         ThemeMode.LIGHT -> false
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
     }
-    MaterialTheme(colorScheme = scheme(dark, Accents[accentName] ?: Accents.getValue("Gold")), content = content)
+    MaterialTheme(colorScheme = scheme(dark, Accents[accentName] ?: Accents.getValue("Dr Pepper")), content = content)
 }
