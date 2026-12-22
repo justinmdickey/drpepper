@@ -33,9 +33,10 @@ import dev.dickey.drpepper.data.Formats
 import dev.dickey.drpepper.data.PepperEntry
 
 /**
- * Import in the same CSV format as Export. Reached from Settings, not the main nav.
- * Always previews first: duplicates are dropped and counted, bad rows are skipped,
- * and nothing is saved until you confirm the checked rows.
+ * Two states, so Save is never buried:
+ * 1. Input — paste CSV or pick a file, then Parse.
+ * 2. Preview — the parsed rows with checkboxes and a fixed Save bar at the bottom.
+ * Duplicates against existing entries are skipped and counted.
  */
 @Composable
 fun CsvImportScreen(
@@ -46,80 +47,93 @@ fun CsvImportScreen(
     val ctx = LocalContext.current
     var text by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
-    val drafts = remember { mutableStateListOf<EntryDraft>() }
-    val selected = remember { mutableStateListOf<Boolean>() }
+    // Non-null once parsed: switches to preview mode.
+    var drafts by remember { mutableStateOf<List<EntryDraft>>(emptyList()) }
+    var selected by remember { mutableStateOf<List<Boolean>>(emptyList()) }
+    var summary by remember { mutableStateOf("") }
+    var saved by remember { mutableStateOf(false) }
 
-    fun preview(csv: String) {
+    fun parse(csv: String) {
         val result = CsvParser.parse(csv, existing)
-        drafts.clear(); drafts.addAll(result.drafts)
-        selected.clear(); selected.addAll(List(result.drafts.size) { true })
-        status = buildString {
+        drafts = result.drafts
+        selected = List(result.drafts.size) { true }
+        summary = buildString {
             append("${result.drafts.size} new")
             if (result.duplicates > 0) append(" · ${result.duplicates} duplicate${if (result.duplicates > 1) "s" else ""} skipped")
             if (result.skipped > 0) append(" · ${result.skipped} bad row${if (result.skipped > 1) "s" else ""} skipped")
-            if (result.drafts.isEmpty()) append(" — nothing to save")
         }
     }
 
-    // OpenDocument grants read permission and shows CSV files most pickers hide.
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             runCatching {
                 ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.readText().orEmpty()
-            }.onSuccess { text = it; preview(it) }
+            }.onSuccess { text = it; parse(it) }
         }
     }
 
+    if (saved) {
+        // Brief confirmation, then back to Settings where Import lives.
+        onBack()
+        return
+    }
+
+    if (drafts.isEmpty()) {
+        Column(Modifier.fillMaxSize().padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onBack) { Text("Back") }
+                Text("Import CSV", style = MaterialTheme.typography.titleLarge)
+            }
+            Text(
+                "Same format as Export: date, location, format, variant, size, quantity, rating, price, notes. Duplicates are skipped.",
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(onClick = { picker.launch(arrayOf("text/*", "*/*")) }) { Text("Choose file") }
+                Button(onClick = { if (text.isNotBlank()) parse(text) }, enabled = text.isNotBlank()) { Text("Parse") }
+            }
+            OutlinedTextField(
+                value = text, onValueChange = { text = it },
+                label = { Text("Or paste CSV") }, minLines = 8,
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+            )
+        }
+        return
+    }
+
+    // Preview mode: list scrolls, the Save bar stays fixed at the bottom.
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("Back") }
-            Text("Import CSV", style = MaterialTheme.typography.titleLarge)
-        }
-        Text(
-            "Same format as Export: date, location, format, variant, size, quantity, rating, price, notes. Duplicates are skipped.",
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(onClick = { picker.launch(arrayOf("text/*", "*/*")) }) { Text("Choose file") }
-            Button(onClick = { if (text.isNotBlank()) preview(text) }) { Text("Preview pasted") }
-        }
-        OutlinedTextField(
-            value = text, onValueChange = { text = it },
-            label = { Text("Or paste CSV") }, minLines = 5,
-            modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
-        )
-        if (status.isNotBlank()) Text(status, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
-        if (drafts.isNotEmpty()) {
-            Button(
-                onClick = {
-                    onSave(drafts.filterIndexed { i, _ -> selected.getOrElse(i) { true } })
-                    drafts.clear(); selected.clear(); text = ""; status = "Saved."
-                },
-                modifier = Modifier.padding(top = 12.dp)
-            ) { Text("Save ${selected.count { it }}") }
-        }
-        // weight(1f) gives the list a bounded height; without it the list crashes.
-        if (drafts.isNotEmpty()) {
-            LazyColumn(
-                Modifier.weight(1f).padding(top = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                itemsIndexed(drafts) { i, d ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = selected.getOrElse(i) { true },
-                            onCheckedChange = { selected[i] = it })
-                        Column(Modifier.weight(1f)) {
-                            Text("${Formats.label(d.format)} · ${d.variant}" + if (d.quantity > 1) " ×${d.quantity}" else "",
-                                style = MaterialTheme.typography.bodyMedium)
-                            Text("${d.date}" + if (d.location.isNotBlank()) " · ${d.location}" else "" +
-                                if (d.rating > 0) " · ${"★".repeat(d.rating)}" else "" +
-                                if (d.notes.isNotBlank()) " · ${d.notes}" else "",
-                                style = MaterialTheme.typography.bodySmall)
+        Text("Preview — $summary", style = MaterialTheme.typography.titleMedium)
+        TextButton(onClick = { drafts = emptyList(); selected = emptyList() }) { Text("Back to paste") }
+        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            itemsIndexed(drafts) { i, d ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(
+                        checked = selected.getOrElse(i) { true },
+                        onCheckedChange = {
+                            selected = selected.mapIndexed { j, b -> if (j == i) !b else b }
                         }
+                    )
+                    Column(Modifier.weight(1f)) {
+                        Text("${Formats.label(d.format)} · ${d.variant}" + if (d.quantity > 1) " ×${d.quantity}" else "",
+                            style = MaterialTheme.typography.bodyMedium)
+                        Text("${d.date}" + if (d.location.isNotBlank()) " · ${d.location}" else "" +
+                            if (d.notes.isNotBlank()) " · ${d.notes}" else "",
+                            style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
         }
+        Button(
+            onClick = {
+                val chosen = drafts.filterIndexed { i, _ -> selected.getOrElse(i) { true } }
+                if (chosen.isNotEmpty()) {
+                    onSave(chosen)
+                    saved = true
+                }
+            },
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+        ) { Text("Save ${selected.count { it }} entries") }
     }
 }

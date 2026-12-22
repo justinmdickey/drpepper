@@ -45,6 +45,16 @@ class CsvParserTest {
         assertEquals(1, r.skipped)
     }
 
+    @Test fun importedRowsSurviveSelectionFilter() {
+        val csv = header + "2026-01-01,A,can,Original,0.0,1,0,0,\n2026-01-02,B,fountain,Original,0.0,1,0,0,\n"
+        val r = CsvParser.parse(csv)
+        assertEquals(2, r.drafts.size)
+        val selected = listOf(true, false)
+        val chosen = r.drafts.filterIndexed { i, _ -> selected[i] }
+        assertEquals(1, chosen.size)
+        assertEquals("A", chosen[0].location)
+    }
+
     @Test fun unknownFormatAndVariantFallBackSafely() {
         val r = CsvParser.parse(header + "2026-12-22,Home,glass,Spicy,0.0,1,0,0,\n")
         assertEquals(Formats.CAN, r.drafts[0].format)
