@@ -116,11 +116,10 @@ fun LogScreen(
             }
         }
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Date", style = MaterialTheme.typography.bodyMedium)
-            Spacer(Modifier.weight(1f))
-            OutlinedButton(onClick = { showPicker = true }) { Text(date.toString()) }
-        }
+        OutlinedButton(
+            onClick = { showPicker = true },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text(if (date == LocalDate.now()) "Today · ${date}" else date.toString()) }
 
         TextButton(onClick = { more = !more }) { Text(if (more) "Hide details" else "More details") }
         if (more) {
@@ -158,7 +157,7 @@ fun LogScreen(
                     editing
                 )
             },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(0.5f)
         ) { Text(if (editing == null) "Save" else "Save changes") }
 
         if (editing != null) {
