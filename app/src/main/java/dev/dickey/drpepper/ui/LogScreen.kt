@@ -12,15 +12,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -60,8 +55,6 @@ fun LogScreen(
     var location by remember(editing?.id) { mutableStateOf(editing?.location.orEmpty()) }
     var format by remember(editing?.id) { mutableStateOf(editing?.format ?: Formats.CAN) }
     var variant by remember(editing?.id) { mutableStateOf(editing?.variant ?: Variants.ORIGINAL) }
-    var quantity by remember(editing?.id) { mutableStateOf(editing?.quantity ?: 1) }
-    var rating by remember(editing?.id) { mutableStateOf(editing?.rating ?: 0) }
     var price by remember(editing?.id) { mutableStateOf(if ((editing?.priceCents ?: 0) > 0) "%.2f".format((editing!!.priceCents / 100.0)) else "") }
     var sizeOz by remember(editing?.id) { mutableStateOf(if ((editing?.sizeOz ?: 0.0) > 0) editing!!.sizeOz.toString() else "") }
     var notes by remember(editing?.id) { mutableStateOf(editing?.notes.orEmpty()) }
@@ -124,20 +117,6 @@ fun LogScreen(
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Quantity", style = MaterialTheme.typography.bodyMedium)
-            Spacer(Modifier.weight(1f))
-            OutlinedButton(onClick = { if (quantity > 1) quantity-- }) { Text("−") }
-            Text(" $quantity ", modifier = Modifier.padding(horizontal = 12.dp))
-            OutlinedButton(onClick = { quantity++ }) { Text("+") }
-            Spacer(Modifier.weight(1f))
-            (1..5).forEach { star ->
-                IconButton(onClick = { rating = if (rating == star) 0 else star }) {
-                    Icon(if (star <= rating) Icons.Filled.Star else Icons.Outlined.StarBorder, contentDescription = "$star stars")
-                }
-            }
-        }
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Date", style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.weight(1f))
             OutlinedButton(onClick = { showPicker = true }) { Text(date.toString()) }
@@ -175,7 +154,7 @@ fun LogScreen(
                 val cents = price.toDoubleOrNull()?.let { (it * 100).toInt() } ?: 0
                 onSave(
                     EntryDraft(date, location, format, variant, sizeOz.toDoubleOrNull() ?: 0.0,
-                        quantity, rating, cents, notes),
+                        editing?.quantity ?: 1, editing?.rating ?: 0, cents, notes),
                     editing
                 )
             },

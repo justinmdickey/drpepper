@@ -37,10 +37,17 @@ fun StatsScreen(entries: List<PepperEntry>) {
             StatCard("This week", Stats.thisWeek(entries).toString(), Modifier.weight(1f))
             StatCard("Streak", "${Stats.currentStreak(entries)} days", Modifier.weight(1f))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StatCard("Avg rating", "%.1f".format(Stats.averageRating(entries)), Modifier.weight(1f))
-            StatCard("Total oz", "%.0f".format(Stats.totalOz(entries)), Modifier.weight(1f))
-            StatCard("Days", Stats.daysSinceFirst(entries)?.toString() ?: "—", Modifier.weight(1f))
+        if (entries.any { it.rating > 0 }) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                StatCard("Avg rating", "%.1f".format(Stats.averageRating(entries)), Modifier.weight(1f))
+                StatCard("Total oz", "%.0f".format(Stats.totalOz(entries)), Modifier.weight(1f))
+                StatCard("Days", Stats.daysSinceFirst(entries)?.toString() ?: "—", Modifier.weight(1f))
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                StatCard("Total oz", "%.0f".format(Stats.totalOz(entries)), Modifier.weight(1f))
+                StatCard("Days", Stats.daysSinceFirst(entries)?.toString() ?: "—", Modifier.weight(1f))
+            }
         }
         Stats.favoriteFormat(entries)?.let { Text("Favorite format: $it", style = MaterialTheme.typography.bodyMedium) }
         Stats.favoriteLocation(entries)?.let { Text("Favorite spot: $it", style = MaterialTheme.typography.bodyMedium) }
@@ -49,8 +56,10 @@ fun StatsScreen(entries: List<PepperEntry>) {
         Section("By format") { DonutChart(Stats.byFormat(entries)) }
         Section("By variant") { HorizontalBars(Stats.byVariant(entries)) }
         Section("Top spots") { HorizontalBars(Stats.byLocation(entries)) }
-        Section("Ratings") {
-            HorizontalBars(Stats.ratingDistribution(entries).map { "${it.first} star" to it.second })
+        if (entries.any { it.rating > 0 }) {
+            Section("Ratings") {
+                HorizontalBars(Stats.ratingDistribution(entries).map { "${it.first} star" to it.second })
+            }
         }
         Spacer(Modifier.height(8.dp))
     }
