@@ -42,6 +42,20 @@ object Stats {
         }
     }
 
+    /** Counts Mon..Sun across all entries (quantity). */
+    fun byDayOfWeek(entries: List<PepperEntry>): List<Int> {
+        val counts = IntArray(7)
+        for (e in entries) counts[e.date().dayOfWeek.value - 1] += e.quantity
+        return counts.toList()
+    }
+
+    /** Average drinks per active day over the last `days` days. */
+    fun perDay(entries: List<PepperEntry>, days: Int, today: LocalDate = LocalDate.now()): Double {
+        if (days <= 0) return 0.0
+        val start = today.minusDays((days - 1).toLong())
+        return entries.filter { !it.date().isBefore(start) }.sumOf { it.quantity }.toDouble() / days
+    }
+
     fun thisWeek(entries: List<PepperEntry>, today: LocalDate = LocalDate.now()): Int =
         entries.filter { !it.date().isBefore(today.minusDays(6)) }.sumOf { it.quantity }
 
@@ -57,6 +71,13 @@ object Stats {
         }
         return streak
     }
+
+    fun thisMonth(entries: List<PepperEntry>, today: LocalDate = LocalDate.now()): Int =
+        entries.filter { it.date().year == today.year && it.date().monthValue == today.monthValue }
+            .sumOf { it.quantity }
+
+    /** Oldest entry, for the "first sip" card. */
+    fun firstEntry(entries: List<PepperEntry>): PepperEntry? = entries.minByOrNull { it.timestamp }
 
     fun favoriteFormat(entries: List<PepperEntry>): String? =
         byFormat(entries).firstOrNull()?.let { Formats.label(it.first) }

@@ -17,7 +17,7 @@ android {
         applicationId = "dev.dickey.drpepper"
         minSdk = 31
         targetSdk = 37
-        versionName = (findProperty("versionName") as String?) ?: "1.0.6"
+        versionName = (findProperty("versionName") as String?) ?: "2.0.0"
         versionCode = ((findProperty("versionCode") as String?) ?: "1").toInt()
     }
 

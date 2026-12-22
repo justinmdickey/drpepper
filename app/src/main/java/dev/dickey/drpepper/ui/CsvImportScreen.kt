@@ -15,7 +15,9 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.background
 import androidx.compose.material3.Text
+import androidx.compose.foundation.background
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -79,7 +81,7 @@ fun CsvImportScreen(
     }
 
     if (drafts.isEmpty()) {
-        Column(Modifier.fillMaxSize().padding(16.dp)) {
+        Column(Modifier.fillMaxSize().background(FizzBg).padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onBack) { Text("Back") }
                 Text("Import CSV", style = MaterialTheme.typography.titleLarge)
@@ -103,7 +105,7 @@ fun CsvImportScreen(
     }
 
     // Preview mode: list scrolls, the Save bar stays fixed at the bottom.
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
+    Column(Modifier.fillMaxSize().background(FizzBg).padding(16.dp)) {
         Text("Preview — $summary", style = MaterialTheme.typography.titleMedium)
         TextButton(onClick = { drafts = emptyList(); selected = emptyList() }) { Text("Back to paste") }
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
