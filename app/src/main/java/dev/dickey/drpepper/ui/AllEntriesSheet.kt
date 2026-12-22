@@ -54,7 +54,6 @@ fun AllEntriesSheet(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 FizzLabel("All ${filtered.size}")
-                Text(Modifier.weight(1f), text = "")
                 TextButton(onClick = onDismiss) { Text("Done", color = FizzRed, fontWeight = FontWeight.Bold) }
             }
             FizzField(query, { query = it }, "Search — Sonic, work, home...")

@@ -65,8 +65,10 @@ fun FizzPill(text: String, sub: String? = null, selected: Boolean, onClick: () -
     Column(
         modifier
             .clip(RoundedCornerShape(50))
-            .background(if (selected) Brush.linearGradient(listOf(FizzRed, FizzRedDeep)) else FizzCard)
-            .border(if (selected) 0.dp else 2.dp, if (selected) Color.Transparent else FizzLine, RoundedCornerShape(50))
+            .then(
+                if (selected) Modifier.background(Brush.linearGradient(listOf(FizzRed, FizzRedDeep)))
+                else Modifier.background(FizzCard).border(2.dp, FizzLine, RoundedCornerShape(50))
+            )
             .clickable(onClick = onClick)
             .padding(vertical = 14.dp, horizontal = 8.dp),
         content = {
