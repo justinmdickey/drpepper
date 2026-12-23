@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -174,6 +175,8 @@ private fun DrawScope.drawAdaptive(buckets: List<DayCount>, range: BarRange, sel
             else -> (plotH * b.count / tickMax).coerceAtMost(plotH)
         }
         val top = bottom - barH
+        val barSize = Size(barW, barH.coerceAtLeast(1f))
+        val topLeft = Offset(left, top)
         when (range) {
             BarRange.D14 -> drawRoundRect(
                 color = when {
@@ -181,17 +184,17 @@ private fun DrawScope.drawAdaptive(buckets: List<DayCount>, range: BarRange, sel
                     b.count == 1 -> FizzRedDeep       // 1 = deep cherry
                     else -> FizzRed                   // 2 = bright cherry
                 },
-                topLeft = radius, topEnd = radius, bottomEnd = CornerRadius(0f, 0f), bottomStart = CornerRadius(0f, 0f)
+                topLeft = topLeft, size = barSize, cornerRadius = radius
             )
             else -> drawRoundRect(
                 brush = Brush.verticalGradient(listOf(FizzRed, FizzRedDeep), startY = top, endY = bottom),
-                topLeft = radius, topEnd = radius, bottomEnd = CornerRadius(0f, 0f), bottomStart = CornerRadius(0f, 0f)
+                topLeft = topLeft, size = barSize, cornerRadius = radius
             )
         }
         if (i == selected) {
             drawRoundRect(
                 color = Color.White.copy(alpha = 0.85f),
-                topLeft = radius, topEnd = radius, bottomEnd = CornerRadius(0f, 0f), bottomStart = CornerRadius(0f, 0f),
+                topLeft = topLeft, size = barSize, cornerRadius = radius,
                 style = Stroke(1.5.dp.toPx())
             )
         }
