@@ -114,7 +114,7 @@ fun AppRoot(app: PepperApp, vm: PepperViewModel) {
     } // outer Box
 
     if (showDrink || editing != null) {
-        key(existing?.id) {
+        key(editing?.id) {
         DrinkSheet(
             existing = editing,
             recentLocations = entries.map { it.location }.filter { it.isNotBlank() }.distinct().take(4),
