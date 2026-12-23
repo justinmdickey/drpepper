@@ -44,9 +44,9 @@ fun StatsScreen(entries: List<PepperEntry>) {
         verticalArrangement = Arrangement.spacedBy(13.dp)
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FizzChip("14d", range == BarRange.D14) { range = BarRange.D14 }
-            FizzChip("90d", range == BarRange.W90) { range = BarRange.W90 }
-            FizzChip("1y", range == BarRange.M365) { range = BarRange.M365 }
+            FizzChip("14d", range == BarRange.D14, onClick = { range = BarRange.D14 })
+            FizzChip("90d", range == BarRange.W90, onClick = { range = BarRange.W90 })
+            FizzChip("1y", range == BarRange.M365, onClick = { range = BarRange.M365 })
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             FizzStat(Stats.total(ranged).toString(), "In ${if (rangeDays == 365) "1y" else "${rangeDays}d"}", Modifier.weight(1f))
