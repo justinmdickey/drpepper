@@ -46,8 +46,8 @@ class ChartLabelsTest {
     }
 
     @Test fun monthlyLabelsAcrossYearsIncludeDay() {
-        // Last 12 months ending mid-2026 spans Dec 2025 .. Jun 2026 -> ambiguous.
-        val buckets = (0 until 12).map { DayCount(LocalDate.of(2025, 12, 1).plusMonths(it.toLong()), 0) }
+        // Dec 2025 .. Jun 2026 spans two years -> "Dec 1" style labels.
+        val buckets = (0..6).map { DayCount(LocalDate.of(2025, 12, 1).plusMonths(it.toLong()), 0) }
         val labels = chartLabels(buckets, DashRange.Y1)
         assertEquals("Dec 1", labels.first())
         assertEquals("Jun 1", labels.last())
