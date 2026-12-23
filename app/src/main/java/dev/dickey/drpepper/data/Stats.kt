@@ -42,6 +42,33 @@ object Stats {
         }
     }
 
+    /** Daily quantity counts, zero-filled oldest-to-newest. Used by the adaptive bar chart. */
+    fun dailyCounts(entries: List<PepperEntry>, days: Int, today: LocalDate = LocalDate.now()): List<DayCount> =
+        lastNDays(entries, days, today)
+
+    /** Monday-start date of the week containing [date]. */
+    fun weekStart(date: LocalDate): LocalDate = date.minusDays((date.dayOfWeek.value - 1).toLong())
+
+    /** Monday-start week buckets, [weeks] of them oldest-to-newest; newest starts on this week's Monday. */
+    fun weekBuckets(entries: List<PepperEntry>, weeks: Int, today: LocalDate = LocalDate.now()): List<DayCount> {
+        val start = weekStart(today).minusWeeks((weeks - 1).toLong())
+        val perWeek = entries.groupingBy { weekStart(it.date()) }.fold(0) { acc, e -> acc + e.quantity }
+        return (0 until weeks).map { w ->
+            val monday = start.plusWeeks(w.toLong())
+            DayCount(monday, perWeek[monday] ?: 0)
+        }
+    }
+
+    /** Calendar-month buckets, [months] of them oldest-to-newest; each date is the first of the month. */
+    fun monthBuckets(entries: List<PepperEntry>, months: Int, today: LocalDate = LocalDate.now()): List<DayCount> {
+        val start = today.withDayOfMonth(1).minusMonths((months - 1).toLong())
+        val perMonth = entries.groupingBy { it.date().withDayOfMonth(1) }.fold(0) { acc, e -> acc + e.quantity }
+        return (0 until months).map { m ->
+            val first = start.plusMonths(m.toLong())
+            DayCount(first, perMonth[first] ?: 0)
+        }
+    }
+
     /** Counts Mon..Sun across all entries (quantity). */
     fun byDayOfWeek(entries: List<PepperEntry>): List<Int> {
         val counts = IntArray(7)

@@ -77,6 +77,51 @@ class StatsTest {
         assertEquals(LocalDate.of(2024, 1, 1), first?.date())
     }
 
+    @Test fun weekBucketsStartOnMondayAndSumQuantity() {
+        // today = Sunday 2024-01-07; its Monday-week starts 2024-01-01 (Monday).
+        val today = LocalDate.of(2024, 1, 7)
+        val buckets = Stats.weekBuckets(
+            listOf(entryAt(LocalDate.of(2024, 1, 3), Formats.CAN, qty = 2)), 3, today
+        )
+        assertEquals(3, buckets.size)
+        assertEquals(LocalDate.of(2023, 12, 18), buckets[0].date) // two Mondays before
+        assertEquals(LocalDate.of(2024, 1, 1), buckets[2].date)
+        assertEquals(2, buckets[2].count) // Wednesday lands in this week's bucket
+        assertEquals(0, buckets[0].count)
+    }
+
+    @Test fun monthBucketsSpanYearBoundary() {
+        // 12 months ending in January 2024 reach back to February 2023.
+        val buckets = Stats.monthBuckets(
+            listOf(
+                entryAt(LocalDate.of(2023, 2, 1), Formats.CAN),
+                entryAt(LocalDate.of(2023, 12, 25), Formats.CAN, qty = 3),
+                entryAt(LocalDate.of(2024, 1, 10), Formats.CAN)
+            ), 12, LocalDate.of(2024, 1, 15)
+        )
+        assertEquals(12, buckets.size)
+        assertEquals(LocalDate.of(2023, 2, 1), buckets[0].date)
+        assertEquals(1, buckets[0].count)
+        assertEquals(LocalDate.of(2023, 12, 1), buckets[10].date)
+        assertEquals(3, buckets[10].count)
+        assertEquals(LocalDate.of(2024, 1, 1), buckets[11].date)
+        assertEquals(1, buckets[11].count)
+    }
+
+    @Test fun bucketHelpersSumQuantity() {
+        val day = LocalDate.of(2024, 3, 10)
+        val entries = listOf(
+            entryAt(day, Formats.CAN, qty = 3),
+            entryAt(day, Formats.FOUNTAIN, qty = 2),
+            entryAt(day.minusDays(2), Formats.CAN)
+        )
+        val daily = Stats.dailyCounts(entries, 14, day)
+        assertEquals(5, daily.last().count)          // both of today's entries
+        assertEquals(1, daily[12].count)             // two days ago
+        assertEquals(6, Stats.weekBuckets(entries, 13, day).sumOf { it.count })
+        assertEquals(6, Stats.monthBuckets(entries, 12, day).sumOf { it.count })
+    }
+
     @Test fun totalOzUsesDefaultWhenSizeOzZero() {
         // 0.0 sizeOz means "use the format default" (see Models.kt).
         assertEquals(40.0, Stats.totalOz(listOf(

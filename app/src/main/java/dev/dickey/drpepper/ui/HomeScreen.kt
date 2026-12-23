@@ -29,7 +29,7 @@ import dev.dickey.drpepper.data.PepperEntry
 import dev.dickey.drpepper.data.Stats
 import java.time.LocalDate
 
-/** Dashboard home: stat tiles, 30-day bars, recent feed. */
+/** Dashboard home: stat tiles, 14-day bars, recent feed. */
 @Composable
 fun HomeScreen(
     entries: List<PepperEntry>,
@@ -47,8 +47,8 @@ fun HomeScreen(
             FizzStat(Stats.thisMonth(entries, today).toString(), "This month", Modifier.weight(1f))
         }
         FizzCard {
-            FizzLabel("Last 30 days")
-            FizzBars(Stats.lastNDays(entries, 30, today))
+            FizzLabel("Last 14 days")
+            AdaptiveBars(entries, today, BarRange.D14, interactive = false, height = 110)
         }
         FizzCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
