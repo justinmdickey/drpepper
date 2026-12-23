@@ -39,7 +39,7 @@ fun FizzCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() 
 fun FizzLabel(text: String, modifier: Modifier = Modifier) {
     Text(
         text.uppercase(), modifier.padding(bottom = 8.dp),
-        fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp, color = FizzLabel
+        fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, color = FizzLabel
     )
 }
 
