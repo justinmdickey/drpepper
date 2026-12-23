@@ -229,7 +229,7 @@ fun WeekdayChart(entries: List<PepperEntry>, modifier: Modifier = Modifier) {
                     c.toString(), fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
                     color = if (c > 0) FizzText else FizzMuted
                 )
-                Box(Modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.Bottom) {
+                Box(Modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.BottomCenter) {
                     Box(
                         Modifier
                             .fillMaxWidth()
