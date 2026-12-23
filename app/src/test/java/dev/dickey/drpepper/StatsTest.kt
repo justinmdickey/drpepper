@@ -117,7 +117,7 @@ class StatsTest {
         )
         val daily = Stats.dailyCounts(entries, 14, day)
         assertEquals(5, daily.last().count)          // both of today's entries
-        assertEquals(1, daily[12].count)             // two days ago
+        assertEquals(1, daily[11].count)             // two days ago (2024 is a leap year: start = Feb 26)
         assertEquals(6, Stats.weekBuckets(entries, 13, day).sumOf { it.count })
         assertEquals(6, Stats.monthBuckets(entries, 12, day).sumOf { it.count })
     }
