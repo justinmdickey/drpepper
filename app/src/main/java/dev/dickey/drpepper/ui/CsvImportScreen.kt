@@ -126,7 +126,7 @@ fun CsvImportScreen(
                     Column(Modifier.weight(1f)) {
                         Text("${Formats.label(d.format)} · ${d.variant}" + if (d.quantity > 1) " ×${d.quantity}" else "",
                             style = MaterialTheme.typography.bodyMedium)
-                        Text(joinToString(" · ", listOf(
+                        Text(joinToString(" · ", listOfNotNull(
                             "${d.date}",
                             d.location.takeIf { it.isNotBlank() },
                             d.notes.takeIf { it.isNotBlank() }
