@@ -127,7 +127,7 @@ fun HomeScreen(
         }
 
         FizzCard {
-            FizzLabel("Daily")
+            FizzLabel(range.bucketLabel)
             DashboardChart(entries, range, today, onSeeRange = onSeeRange)
         }
 
