@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -52,6 +53,7 @@ fun HomeScreen(
     onAddDrink: () -> Unit,
     onOpenSettings: () -> Unit,
     onSeeAll: () -> Unit,
+    onSeeRange: (ClosedRange<LocalDate>) -> Unit,
     onEdit: (PepperEntry) -> Unit
 ) {
     var range by rememberSaveable { mutableStateOf(DashRange.D30) }
@@ -59,12 +61,13 @@ fun HomeScreen(
     val ranged = entries.filter { !it.date().isBefore(today.minusDays((range.days - 1).toLong())) }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState())
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp),
         verticalArrangement = Arrangement.spacedBy(13.dp)
     ) {
         // Header: wordmark + gear.
         Row(
-            Modifier.fillMaxWidth().padding(top = 14.dp),
+            Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("Dr", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
@@ -125,7 +128,7 @@ fun HomeScreen(
 
         FizzCard {
             FizzLabel("Daily")
-            DashboardChart(entries, range, today)
+            DashboardChart(entries, range, today, onSeeRange = onSeeRange)
         }
 
         FizzCard {
@@ -235,13 +238,24 @@ fun prettyDate(d: LocalDate): String {
 /** Plain-English date: month full name + day with ordinal suffix, e.g. "January 14th". */
 internal fun plainDate(d: LocalDate): String {
     val month = d.month.getDisplayName(TextStyle.FULL, Locale.US)
-    val day = d.dayOfMonth
-    val suffix = when {
-        day in 11..13 -> "th"
-        day % 10 == 1 -> "st"
-        day % 10 == 2 -> "nd"
-        day % 10 == 3 -> "rd"
-        else -> "th"
+    return "$month ${d.dayOfMonth}${daySuffix(d.dayOfMonth)}"
+}
+
+/** Plain-English range: "January 4th – January 10th", same month collapses to "January 4th – 10th". */
+internal fun rangeLabel(range: ClosedRange<LocalDate>): String {
+    val start = range.start
+    val end = range.endInclusive
+    return if (start.month == end.month && start.year == end.year) {
+        "${plainDate(start)} – ${end.dayOfMonth}${daySuffix(end.dayOfMonth)}"
+    } else {
+        "${plainDate(start)} – ${plainDate(end)}"
     }
-    return "$month $day$suffix"
+}
+
+private fun daySuffix(day: Int): String = when {
+    day in 11..13 -> "th"
+    day % 10 == 1 -> "st"
+    day % 10 == 2 -> "nd"
+    day % 10 == 3 -> "rd"
+    else -> "th"
 }
