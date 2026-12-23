@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.dickey.drpepper.data.DayCount
 import dev.dickey.drpepper.data.PepperEntry
@@ -245,7 +246,7 @@ private fun BarDetailCard(bucket: DayCount, entries: List<PepperEntry>, range: B
         Text(title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = FizzText)
         val drinks = "%d drink%s".format(bucket.count, if (bucket.count == 1) "" else "s")
         Text(
-            if (range == BarRange.D14 && bucket.count <= 0) subtitle
+            if (range == BarRange.D14 && bucket.count <= 0) subtitle ?: "no drink"
             else drinks + (subtitle?.let { " · $it" } ?: ""),
             fontSize = 12.sp, color = FizzMuted
         )
