@@ -83,7 +83,7 @@ class StatsTest {
             entryAt(LocalDate.of(2024, 3, 1), Formats.CAN, qty = 2, sizeOz = 0.0),
             entryAt(LocalDate.of(2024, 3, 1), Formats.FOUNTAIN, sizeOz = 0.0)
         )), 0.001)
-        assertEquals(28.0, Stats.totalOz(listOf(
+        assertEquals(24.0, Stats.totalOz(listOf(
             entryAt(LocalDate.of(2024, 3, 1), Formats.BOTTLE_12OZ, qty = 2, sizeOz = 0.0)
         )), 0.001)
         // An explicit sizeOz wins over the default.
