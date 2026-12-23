@@ -61,7 +61,7 @@ fun SettingsScreen(
         Spacer(Modifier.weight(1f))
         Text(
             "${entries.size} Dr Peppers and counting · v${BuildConfig.VERSION_NAME}",
-            Modifier.fillMaxWidth().padding(bottom = 80.dp),
+            Modifier.fillMaxWidth().padding(bottom = 140.dp),
             fontSize = 11.sp, color = FizzMuted, textAlign = TextAlign.Center
         )
     }

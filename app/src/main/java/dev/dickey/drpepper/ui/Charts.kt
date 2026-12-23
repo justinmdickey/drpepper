@@ -28,7 +28,7 @@ fun FizzBars(days: List<DayCount>, modifier: Modifier = Modifier, height: Int = 
     Row(
         modifier.height(height.dp),
         verticalAlignment = Alignment.Bottom,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+        horizontalArrangement = Arrangement.spacedBy(if (days.size > 60) 0.dp else 4.dp)
     ) {
         for (d in days) {
             val h = (d.count.toFloat() / max.toFloat()).coerceIn(0.04f, 1f)

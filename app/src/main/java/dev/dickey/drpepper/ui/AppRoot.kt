@@ -9,11 +9,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -44,7 +46,7 @@ fun AppRoot(app: PepperApp, vm: PepperViewModel) {
     var editing by remember { mutableStateOf<PepperEntry?>(null) }
 
     Box(Modifier.fillMaxSize().background(FizzBg)) {
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -92,6 +94,7 @@ fun AppRoot(app: PepperApp, vm: PepperViewModel) {
     Box(
         Modifier
             .align(Alignment.BottomEnd)
+            .safeDrawingPadding()
             .padding(end = 16.dp, bottom = 84.dp)
             .clip(RoundedCornerShape(50))
             .background(Brush.linearGradient(listOf(FizzRed, FizzRedDeep)))
@@ -100,9 +103,18 @@ fun AppRoot(app: PepperApp, vm: PepperViewModel) {
     ) {
         Text("＋ Drink", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
     }
+
+    if (showImport) {
+        CsvImportScreen(
+            existing = entries,
+            onSave = { vm.addAll(it) },
+            onBack = { showImport = false }
+        )
+    }
     } // outer Box
 
     if (showDrink || editing != null) {
+        key(editing?.id) {
         DrinkSheet(
             existing = editing,
             recentLocations = entries.map { it.location }.filter { it.isNotBlank() }.distinct().take(4),
@@ -111,7 +123,8 @@ fun AppRoot(app: PepperApp, vm: PepperViewModel) {
                 if (editing == null) vm.add(draft)
                 else vm.update(
                     editing!!.copy(
-                        timestamp = draft.date.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(),
+                        timestamp = if (draft.date == editing!!.date()) editing!!.timestamp
+                            else draft.date.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(),
                         location = draft.location, format = draft.format, variant = draft.variant,
                         sizeOz = draft.sizeOz, quantity = draft.quantity, rating = draft.rating,
                         priceCents = draft.priceCents, notes = draft.notes
@@ -123,6 +136,7 @@ fun AppRoot(app: PepperApp, vm: PepperViewModel) {
                 { vm.delete(editing!!.id); editing = null; showDrink = false }
             } else null
         )
+        }
     }
 
     if (showAll) {
@@ -130,14 +144,6 @@ fun AppRoot(app: PepperApp, vm: PepperViewModel) {
             entries = entries,
             onDismiss = { showAll = false },
             onEdit = { editing = it; showAll = false }
-        )
-    }
-
-    if (showImport) {
-        CsvImportScreen(
-            existing = entries,
-            onSave = { vm.addAll(it); showImport = false },
-            onBack = { showImport = false }
         )
     }
 }

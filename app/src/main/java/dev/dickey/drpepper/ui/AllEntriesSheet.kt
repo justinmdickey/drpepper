@@ -3,8 +3,9 @@ package dev.dickey.drpepper.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -50,10 +51,11 @@ fun AllEntriesSheet(
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = FizzPanel) {
         Column(
-            Modifier.fillMaxWidth().height((480).dp).padding(horizontal = 18.dp).padding(bottom = 24.dp)
+            Modifier.fillMaxWidth().fillMaxHeight(0.85f).padding(horizontal = 18.dp).padding(bottom = 24.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 FizzLabel("All ${filtered.size}")
+                Spacer(Modifier.weight(1f))
                 TextButton(onClick = onDismiss) { Text("Done", color = FizzRed, fontWeight = FontWeight.Bold) }
             }
             FizzField(query, { query = it }, "Search — Sonic, work, home...")

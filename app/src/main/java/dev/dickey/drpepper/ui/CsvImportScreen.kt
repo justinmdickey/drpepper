@@ -8,18 +8,21 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.foundation.background
 import androidx.compose.material3.Text
 import androidx.compose.foundation.background
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -74,14 +77,17 @@ fun CsvImportScreen(
         }
     }
 
-    if (saved) {
-        // Brief confirmation, then back to Settings where Import lives.
-        onBack()
-        return
+    LaunchedEffect(saved) {
+        if (saved) {
+            // Brief confirmation, then back to Settings where Import lives.
+            onBack()
+        }
     }
+    if (saved) return
 
     if (drafts.isEmpty()) {
-        Column(Modifier.fillMaxSize().background(FizzBg).padding(16.dp)) {
+        Column(Modifier.fillMaxSize().safeDrawingPadding().background(FizzBg).padding(16.dp)
+            .verticalScroll(rememberScrollState())) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onBack) { Text("Back") }
                 Text("Import CSV", style = MaterialTheme.typography.titleLarge)
@@ -105,7 +111,7 @@ fun CsvImportScreen(
     }
 
     // Preview mode: list scrolls, the Save bar stays fixed at the bottom.
-    Column(Modifier.fillMaxSize().background(FizzBg).padding(16.dp)) {
+    Column(Modifier.fillMaxSize().safeDrawingPadding().background(FizzBg).padding(16.dp)) {
         Text("Preview — $summary", style = MaterialTheme.typography.titleMedium)
         TextButton(onClick = { drafts = emptyList(); selected = emptyList() }) { Text("Back to paste") }
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -120,9 +126,11 @@ fun CsvImportScreen(
                     Column(Modifier.weight(1f)) {
                         Text("${Formats.label(d.format)} · ${d.variant}" + if (d.quantity > 1) " ×${d.quantity}" else "",
                             style = MaterialTheme.typography.bodyMedium)
-                        Text("${d.date}" + if (d.location.isNotBlank()) " · ${d.location}" else "" +
-                            if (d.notes.isNotBlank()) " · ${d.notes}" else "",
-                            style = MaterialTheme.typography.bodySmall)
+                        Text(listOfNotNull(
+                            "${d.date}",
+                            d.location.takeIf { it.isNotBlank() },
+                            d.notes.takeIf { it.isNotBlank() }
+                        ).joinToString(" · "), style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }

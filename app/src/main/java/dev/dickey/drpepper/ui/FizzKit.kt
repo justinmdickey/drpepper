@@ -73,14 +73,14 @@ fun FizzPill(text: String, sub: String? = null, selected: Boolean, onClick: () -
             .padding(vertical = 14.dp, horizontal = 8.dp),
         content = {
             Text(
-                text, modifier.fillMaxWidth(),
+                text, Modifier.fillMaxWidth(),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 fontSize = 14.sp, fontWeight = FontWeight.Bold,
                 color = if (selected) Color.White else FizzText
             )
             if (sub != null) {
                 Text(
-                    sub, modifier.fillMaxWidth(),
+                    sub, Modifier.fillMaxWidth(),
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     fontSize = 10.sp,
                     color = if (selected) Color.White.copy(alpha = .8f) else FizzMuted
@@ -139,9 +139,9 @@ fun FizzStat(value: String, label: String, modifier: Modifier = Modifier) {
             .border(1.dp, FizzLine, RoundedCornerShape(18.dp))
             .padding(vertical = 12.dp),
     ) {
-        Text(value, modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        Text(value, Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
-        Text(label.uppercase(), modifier.fillMaxWidth().padding(top = 3.dp),
+        Text(label.uppercase(), Modifier.fillMaxWidth().padding(top = 3.dp),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             fontSize = 9.sp, letterSpacing = 1.sp, color = FizzMuted)
     }
