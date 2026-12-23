@@ -49,11 +49,11 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /** Dashboard ranges: chip label, day count and the hero's "Last …" caption. */
-enum class DashRange(val days: Int, val chipLabel: String, val heroLabel: String) {
-    D7(7, "7d", "Last 7 days"),
-    D30(30, "30d", "Last 30 days"),
-    D90(90, "90d", "Last 90 days"),
-    Y1(365, "1y", "Last 12 months")
+enum class DashRange(val days: Int, val chipLabel: String, val heroLabel: String, val bucketLabel: String) {
+    D7(7, "7d", "Last 7 days", "Daily"),
+    D30(30, "30d", "Last 30 days", "Daily"),
+    D90(90, "90d", "Last 90 days", "Weekly"),
+    Y1(365, "1y", "Last 12 months", "Monthly")
 }
 
 private val ChartLeftPad = 18.dp // room for y tick labels
