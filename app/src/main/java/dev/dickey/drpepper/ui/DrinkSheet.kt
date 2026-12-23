@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -60,7 +61,7 @@ fun DrinkSheet(
         onSave(
             EntryDraft(
                 date = date, location = location, format = format, variant = variant,
-                sizeOz = if (existing != null) existing.sizeOz else Formats.defaultOz(format).let { 0.0 },
+                sizeOz = existing?.sizeOz ?: 0.0,
                 quantity = existing?.quantity ?: 1, rating = existing?.rating ?: 0,
                 priceCents = cents, notes = notes
             )
@@ -69,7 +70,7 @@ fun DrinkSheet(
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = FizzPanel) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+            Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState())
                 .padding(horizontal = 18.dp).padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(13.dp)
         ) {

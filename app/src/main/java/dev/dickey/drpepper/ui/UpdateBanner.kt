@@ -3,6 +3,7 @@ package dev.dickey.drpepper.ui
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -40,7 +41,7 @@ fun UpdateBanner(app: PepperApp, content: @Composable () -> Unit) {
     var update by remember { mutableStateOf<dev.dickey.drpepper.data.GhRelease?>(null) }
     var downloading by remember { mutableStateOf(false) }
 
-    androidx.compose.foundation.layout.Column {
+    androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
         val release = update
         if (release != null) {
             Surface(color = MaterialTheme.colorScheme.primaryContainer) {

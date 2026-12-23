@@ -2,6 +2,8 @@ package dev.dickey.drpepper.ui
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,7 +37,7 @@ fun HomeScreen(
     onEdit: (PepperEntry) -> Unit
 ) {
     Column(
-        Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        Modifier.fillMaxSize().padding(horizontal = 16.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(13.dp)
     ) {
         val today = LocalDate.now()
@@ -48,7 +50,7 @@ fun HomeScreen(
             FizzLabel("Last 30 days")
             FizzBars(Stats.lastNDays(entries, 30, today))
         }
-        FizzCard(Modifier.weight(1f)) {
+        FizzCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 FizzLabel("Recent")
                 Spacer(Modifier.weight(1f))
