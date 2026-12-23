@@ -1,5 +1,6 @@
 package dev.dickey.drpepper.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -10,7 +11,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -24,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -75,16 +82,25 @@ fun AppRoot(app: PepperApp, vm: PepperViewModel) {
             Modifier.fillMaxWidth()
                 .background(Color.Black.copy(alpha = .65f))
         ) {
-            listOf("Home" to 0, "Stats" to 1, "Settings" to 2).forEach { (label, index) ->
+            listOf(Triple("Home", Icons.Filled.Home, 0), Triple("Stats", Icons.Filled.BarChart, 1), Triple("Settings", Icons.Filled.Settings, 2))
+                .forEach { (label, icon, index) ->
                 Box(
                     Modifier.weight(1f).clickable { tab = index }.padding(vertical = 16.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        label, fontSize = 11.sp,
-                        fontWeight = if (tab == index) FontWeight.Bold else FontWeight.Normal,
-                        color = if (tab == index) FizzRed else FizzMuted
-                    )
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Image(
+                            imageVector = icon,
+                            contentDescription = label,
+                            modifier = Modifier.size(22.dp),
+                            colorFilter = ColorFilter.tint(if (tab == index) FizzRed else FizzMuted)
+                        )
+                        Text(
+                            label, fontSize = 11.sp,
+                            fontWeight = if (tab == index) FontWeight.Bold else FontWeight.Normal,
+                            color = if (tab == index) FizzRed else FizzMuted
+                        )
+                    }
                 }
             }
         }
