@@ -14,30 +14,55 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.dickey.drpepper.BuildConfig
+import dev.dickey.drpepper.PepperApp
 import dev.dickey.drpepper.PepperViewModel
 import dev.dickey.drpepper.data.Exporter
+import dev.dickey.drpepper.data.GhRelease
 import dev.dickey.drpepper.data.PepperEntry
+import dev.dickey.drpepper.data.UpdateChecker
+import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsScreen(
+    app: PepperApp,
     vm: PepperViewModel,
     entries: List<PepperEntry>,
-    onImport: () -> Unit
+    onImport: () -> Unit,
+    onClose: () -> Unit
 ) {
     val ctx = LocalContext.current
     var confirmClear by remember { mutableStateOf(false) }
+
+    // Update state: check once on open, plus on demand from the row.
+    val scope = rememberCoroutineScope()
+    var updateState by remember { mutableStateOf<UpdateState>(UpdateState.Idle) }
+    fun checkForUpdates() {
+        updateState = UpdateState.Checking
+        scope.launch {
+            val latest = app.container.updateChecker.check()
+            updateState = when {
+                latest == null -> UpdateState.Error
+                UpdateChecker.isNewer(latest.tag_name, BuildConfig.VERSION_NAME) -> UpdateState.Available(latest)
+                else -> UpdateState.UpToDate
+            }
+        }
+    }
+    LaunchedEffect(Unit) { checkForUpdates() }
 
     fun share(text: String, filename: String) {
         ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
@@ -50,7 +75,20 @@ fun SettingsScreen(
         Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(13.dp)
     ) {
-        FizzCard(Modifier.padding(top = 4.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(top = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Settings", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = onClose) {
+                Text("Close", color = FizzRed, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        FizzCard {
+            UpdateRow(app, state = updateState, onCheck = { checkForUpdates() })
+        }
+        FizzCard(Modifier.padding(top = 0.dp)) {
             SetRow("📥", "Import CSV", "paste or file", onImport)
             SetRow("📤", "Export CSV", "share") { share(Exporter.toCsv(entries), "drpepper.csv") }
             SetRow("📤", "Export JSON", "share") { share(Exporter.toJson(entries), "drpepper.json") }
@@ -61,7 +99,7 @@ fun SettingsScreen(
         Spacer(Modifier.weight(1f))
         Text(
             "${entries.size} Dr Peppers and counting · v${BuildConfig.VERSION_NAME}",
-            Modifier.fillMaxWidth().padding(bottom = 140.dp),
+            Modifier.fillMaxWidth().padding(bottom = 24.dp),
             fontSize = 11.sp, color = FizzMuted, textAlign = TextAlign.Center
         )
     }
@@ -91,5 +129,55 @@ private fun SetRow(emoji: String, title: String, sub: String?, onClick: () -> Un
             if (sub != null) Text(sub, fontSize = 12.sp, color = FizzMuted)
         }
         Text("›", fontSize = 18.sp, color = FizzMuted)
+    }
+}
+
+/** Result of an update check, shown in the Settings "Check for updates" row. */
+private sealed interface UpdateState {
+    data object Idle : UpdateState
+    data object Checking : UpdateState
+    data object UpToDate : UpdateState
+    data object Error : UpdateState
+    data class Available(val release: GhRelease) : UpdateState
+}
+
+@Composable
+private fun UpdateRow(app: PepperApp, state: UpdateState, onCheck: () -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var installing by remember { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text("🔄", fontSize = 18.sp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text("Check for updates", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = FizzText)
+            Text(
+                when (state) {
+                    UpdateState.Idle, UpdateState.Checking -> "Checking…"
+                    UpdateState.UpToDate -> "Up to date (v${BuildConfig.VERSION_NAME})"
+                    UpdateState.Error -> "Couldn't reach GitHub"
+                    is UpdateState.Available -> "${state.release.tag_name} available"
+                },
+                fontSize = 12.sp, color = FizzMuted
+            )
+        }
+        when (state) {
+            is UpdateState.Available -> TextButton(
+                onClick = {
+                    installing = true
+                    scope.launch {
+                        downloadAndInstallApk(ctx, app.container.updateChecker, state.release)
+                        installing = false
+                    }
+                },
+                enabled = !installing
+            ) { Text(if (installing) "Downloading…" else "Install", color = FizzRed, fontWeight = FontWeight.Bold) }
+            else -> TextButton(onClick = onCheck, enabled = state != UpdateState.Checking) {
+                Text("Check", color = FizzRed, fontWeight = FontWeight.Bold)
+            }
+        }
     }
 }

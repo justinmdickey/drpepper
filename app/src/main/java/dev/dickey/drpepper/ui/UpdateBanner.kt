@@ -1,13 +1,12 @@
 package dev.dickey.drpepper.ui
 
 import android.content.Intent
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -20,60 +19,80 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import dev.dickey.drpepper.BuildConfig
 import dev.dickey.drpepper.PepperApp
+import dev.dickey.drpepper.data.GhRelease
 import dev.dickey.drpepper.data.UpdateChecker
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+
+/**
+ * Downloads the release APK and opens Android's install prompt
+ * (Android asks once to allow installing from this app).
+ * Returns true when the download succeeded and the installer was launched.
+ * Shared by UpdateBanner and the Settings "Check for updates" row.
+ */
+suspend fun downloadAndInstallApk(
+    ctx: android.content.Context,
+    checker: UpdateChecker,
+    release: GhRelease
+): Boolean {
+    val asset = release.assets.firstOrNull { it.name.endsWith(".apk") } ?: return false
+    val target = java.io.File(ctx.cacheDir, "updates/${asset.name}")
+    val ok = checker.download(asset.browser_download_url, target)
+    if (ok) {
+        val uri = FileProvider.getUriForFile(ctx, "${BuildConfig.APPLICATION_ID}.fileprovider", target)
+        ctx.startActivity(Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        })
+    }
+    return ok
+}
 
 /**
  * Checks GitHub Releases once when the app opens. If a newer version exists,
- * shows a bar; tapping it downloads the APK and opens Android's install prompt
- * (Android asks once to allow installing from this app).
+ * shows a bar in the palette; tapping it downloads the APK and opens the installer.
  */
 @Composable
 fun UpdateBanner(app: PepperApp, content: @Composable () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    var update by remember { mutableStateOf<dev.dickey.drpepper.data.GhRelease?>(null) }
-    var downloading by remember { mutableStateOf(false) }
+    var update by remember { mutableStateOf<GhRelease?>(null) }
+    var installing by remember { mutableStateOf(false) }
 
-    androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize()) {
         val release = update
         if (release != null) {
-            Surface(color = MaterialTheme.colorScheme.primaryContainer) {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+            Row(
+                Modifier.fillMaxWidth()
+                    .background(FizzRed.copy(alpha = 0.15f))
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "Update ${release.tag_name} is out",
+                    modifier = Modifier.weight(1f),
+                    fontSize = 13.sp, color = FizzText
+                )
+                TextButton(
+                    onClick = {
+                        installing = true
+                        scope.launch {
+                            downloadAndInstallApk(ctx, app.container.updateChecker, release)
+                            installing = false
+                        }
+                    },
+                    enabled = !installing
                 ) {
                     Text(
-                        "Update ${release.tag_name} is out",
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodyMedium
+                        if (installing) "Downloading…" else "Install",
+                        color = FizzRed, fontWeight = FontWeight.Bold
                     )
-                    TextButton(
-                        onClick = {
-                            val asset = release.assets.firstOrNull { it.name.endsWith(".apk") } ?: return@TextButton
-                            downloading = true
-                            scope.launch {
-                                val target = java.io.File(ctx.cacheDir, "updates/${asset.name}")
-                                val ok = app.container.updateChecker.download(asset.browser_download_url, target)
-                                downloading = false
-                                if (ok) {
-                                    val uri = FileProvider.getUriForFile(ctx, "${BuildConfig.APPLICATION_ID}.fileprovider", target)
-                                    ctx.startActivity(Intent(Intent.ACTION_VIEW).apply {
-                                        setDataAndType(uri, "application/vnd.android.package-archive")
-                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    })
-                                }
-                            }
-                        },
-                        enabled = !downloading
-                    ) { Text(if (downloading) "Downloading…" else "Install") }
                 }
             }
         }

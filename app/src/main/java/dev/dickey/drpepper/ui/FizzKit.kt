@@ -128,21 +128,3 @@ fun FizzButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier)
         )
     }
 }
-
-/** Stat tile. */
-@Composable
-fun FizzStat(value: String, label: String, modifier: Modifier = Modifier) {
-    Column(
-        modifier
-            .clip(RoundedCornerShape(18.dp))
-            .background(FizzCard)
-            .border(1.dp, FizzLine, RoundedCornerShape(18.dp))
-            .padding(vertical = 12.dp),
-    ) {
-        Text(value, Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
-        Text(label.uppercase(), Modifier.fillMaxWidth().padding(top = 3.dp),
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            fontSize = 9.sp, letterSpacing = 1.sp, color = FizzMuted)
-    }
-}

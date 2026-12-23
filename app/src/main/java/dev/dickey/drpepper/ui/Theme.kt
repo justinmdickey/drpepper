@@ -13,8 +13,8 @@ val FizzLine = Color(0x1AFFFFFF)      // white 10%
 val FizzText = Color(0xFFF4EEF0)
 val FizzMuted = Color(0xFF9C8B91)
 val FizzLabel = Color(0xFFC98F9C)
-val FizzRed = Color(0xFFFF3C5A)
-val FizzRedDeep = Color(0xFFC21833)
+val FizzRed = Color(0xFFD31145)      // official Dr Pepper cherry
+val FizzRedDeep = Color(0xFF8C002A)  // official Dr Pepper maroon
 val FizzBarLow = Color(0xFF5A1220)
 
 @Composable
