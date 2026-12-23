@@ -3,7 +3,6 @@ package dev.dickey.drpepper.ui
 import android.graphics.Paint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,6 +34,8 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.dickey.drpepper.data.DayCount
@@ -43,127 +43,80 @@ import dev.dickey.drpepper.data.PepperEntry
 import dev.dickey.drpepper.data.Stats
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
-import java.util.Locale
 
-/** Chart range modes for [AdaptiveBars]: 14 daily bars, ~13 weekly, 12 monthly. */
-enum class BarRange { D14, W90, M365 }
-
-private val ChartLeftPad = 18.dp // room for y tick labels
-private val BarCountFormatter = DateTimeFormatter.ofPattern("MMM d")
-
-/** Fizzy vertical bars: red gradient columns, rounded tops. */
-@Composable
-fun FizzBars(days: List<DayCount>, modifier: Modifier = Modifier, height: Int = 90, showCounts: Boolean = false) {
-    val max = (days.maxOfOrNull { it.count } ?: 1).coerceAtLeast(1)
-    Row(
-        modifier.height(height.dp),
-        verticalAlignment = Alignment.Bottom,
-        horizontalArrangement = Arrangement.spacedBy(if (days.size > 60) 0.dp else 4.dp)
-    ) {
-        for (d in days) {
-            val h = (d.count.toFloat() / max.toFloat()).coerceIn(0.04f, 1f)
-            val barModifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(h)
-                .clip(RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp, bottomStart = 2.dp, bottomEnd = 2.dp))
-                .background(Brush.verticalGradient(listOf(FizzRed, FizzBarLow)))
-            if (showCounts) {
-                Column(
-                    Modifier.weight(1f),
-                    verticalArrangement = Arrangement.Bottom,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        d.count.toString(),
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (d.count > 0) FizzText else FizzMuted,
-                        modifier = Modifier.fillMaxWidth().height(14.dp),
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                    )
-                    Box(barModifier)
-                }
-            } else {
-                Box(Modifier.weight(1f).fillMaxHeight(h)
-                    .clip(RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp, bottomStart = 2.dp, bottomEnd = 2.dp))
-                    .background(Brush.verticalGradient(listOf(FizzRed, FizzBarLow)))
-                )
-            }
-        }
-    }
+/** Dashboard ranges: chip label, day count and the hero's "Last …" caption. */
+enum class DashRange(val days: Int, val chipLabel: String, val heroLabel: String) {
+    D7(7, "7d", "Last 7 days"),
+    D30(30, "30d", "Last 30 days"),
+    D90(90, "90d", "Last 90 days"),
+    Y1(365, "1y", "Last 12 months")
 }
 
+private val ChartLeftPad = 18.dp // room for y tick labels
+internal val ShortDate = DateTimeFormatter.ofPattern("MMM d")
+
 /**
- * Adaptive bar chart over [entries]: one bar per day (D14), per Monday-start week (W90) or
- * per calendar month (M365), with a summary line, tap-for-detail card and y grid lines.
+ * The "Daily" chart card: daily bars for 7d/30d (0 stub, 1 maroon, 2+ cherry, tappable for a
+ * detail card), weekly bars for 90d and monthly bars for 1y, with faint grid lines + tick labels.
  */
 @Composable
-fun AdaptiveBars(
+fun DashboardChart(
     entries: List<PepperEntry>,
+    range: DashRange,
     today: LocalDate,
-    range: BarRange,
-    interactive: Boolean = true,
-    modifier: Modifier = Modifier,
-    height: Int = 150
+    modifier: Modifier = Modifier
 ) {
-    val buckets = remember(entries, today, range) {
+    val daily = range == DashRange.D7 || range == DashRange.D30
+    val buckets = remember(entries, range, today) {
         when (range) {
-            BarRange.D14 -> Stats.dailyCounts(entries, 14, today)
-            BarRange.W90 -> Stats.weekBuckets(entries, 13, today)
-            BarRange.M365 -> Stats.monthBuckets(entries, 12, today)
+            DashRange.D7 -> Stats.dailyCounts(entries, 7, today)
+            DashRange.D30 -> Stats.dailyCounts(entries, 30, today)
+            DashRange.D90 -> Stats.weekBuckets(entries, 13, today)
+            DashRange.Y1 -> Stats.monthBuckets(entries, 12, today)
         }
     }
-    val total = buckets.sumOf { it.count }
-    val unitLabel = when (range) {
-        BarRange.D14 -> "per day"
-        BarRange.W90 -> "per week"
-        BarRange.M365 -> "per month"
+    val ticks = when (range) {
+        DashRange.D7, DashRange.D30 -> listOf(0f, 1f, 2f)
+        DashRange.D90 -> listOf(0f, 7f, 14f)
+        DashRange.Y1 -> listOf(0f, 10f, 20f)
     }
-    val perUnit = if (buckets.isEmpty()) 0.0 else total.toDouble() / buckets.size
-
     var tapped by remember(entries, range) { mutableStateOf(-1) }
-    val selected = if (tapped in buckets.indices) tapped else buckets.lastIndex
+    val selected = if (daily && tapped in buckets.indices) tapped else -1
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("%d drinks · %.1f %s".format(total, perUnit, unitLabel), fontSize = 12.sp, color = FizzMuted)
-        Box(Modifier.fillMaxWidth().height(height.dp)) {
+        Box(Modifier.fillMaxWidth().height(if (daily) 96.dp else 112.dp)) {
             Canvas(
                 Modifier.matchParentSize().then(
-                    if (interactive) Modifier.pointerInput(range, buckets.size) {
+                    if (daily) Modifier.pointerInput(range, buckets.size) {
                         detectTapGestures { pos ->
-                            val slot = (size.width - with(density) { ChartLeftPad.toPx() }) / buckets.size
-                            tapped = ((pos.x - with(density) { ChartLeftPad.toPx() }) / slot).toInt().coerceIn(0, buckets.lastIndex)
+                            val pad = with(density) { ChartLeftPad.toPx() }
+                            val slot = (size.width - pad) / buckets.size
+                            tapped = ((pos.x - pad) / slot).toInt().coerceIn(0, (buckets.size - 1).coerceAtLeast(0))
                         }
                     } else Modifier
                 )
             ) {
-                drawAdaptive(buckets, range, selected)
+                drawDashboard(buckets, daily, ticks, selected)
             }
         }
-        if (interactive && buckets.isNotEmpty()) {
-            BarDetailCard(buckets[selected], entries, range)
+        if (daily && selected >= 0) {
+            DayDetailCard(buckets[selected], entries)
         }
     }
 }
 
-/** Pure Canvas rendering: grid lines, y ticks, bars, count labels and x labels. */
-private fun DrawScope.drawAdaptive(buckets: List<DayCount>, range: BarRange, selected: Int) {
+/** Pure Canvas rendering: grid lines, y ticks, bars, count labels and x date labels. */
+private fun DrawScope.drawDashboard(buckets: List<DayCount>, daily: Boolean, ticks: List<Float>, selected: Int) {
     if (buckets.isEmpty()) return
     val leftPad = ChartLeftPad.toPx()
-    val labelH = 15.dp.toPx()
-    val topPad = if (range == BarRange.D14) 8.dp.toPx() else 16.dp.toPx()
+    val labelH = 14.dp.toPx()
+    val topPad = if (daily) 6.dp.toPx() else 16.dp.toPx() // room for count labels above tall bars
     val bottom = size.height - labelH
     val plotH = bottom - topPad
-    val ticks = when (range) {
-        BarRange.D14 -> listOf(0f, 1f, 2f)
-        BarRange.W90 -> listOf(0f, 7f, 14f)
-        BarRange.M365 -> listOf(0f, 10f, 20f)
-    }
     val tickMax = ticks.last()
 
     val labelSize = with(density) { 9.sp.toPx() }
-    val tickPaint = Paint().apply {
+    val leftPaint = Paint().apply {
         isAntiAlias = true
         textAlign = Paint.Align.LEFT
         textSize = labelSize
@@ -177,125 +130,148 @@ private fun DrawScope.drawAdaptive(buckets: List<DayCount>, range: BarRange, sel
     for (tick in ticks) {
         val y = bottom - plotH * tick / tickMax
         drawLine(FizzLine, Offset(leftPad, y), Offset(size.width, y), strokeWidth = 1f)
-        tickPaint.color = FizzMuted.toArgb()
-        drawContext.canvas.nativeCanvas.drawText(tick.toInt().toString(), 2.dp.toPx(), y + labelSize / 3f, tickPaint)
+        leftPaint.color = FizzMuted.toArgb()
+        drawContext.canvas.nativeCanvas.drawText(tick.toInt().toString(), 2.dp.toPx(), y + labelSize / 3f, leftPaint)
     }
 
     val n = buckets.size
     val plotW = size.width - leftPad
     val slot = plotW / n
     val barW = slot * 0.62f
-    val radius = CornerRadius(4.dp.toPx())
+    val radius = CornerRadius(3.dp.toPx())
     buckets.forEachIndexed { i, b ->
         val cx = leftPad + slot * i + slot / 2
-        val left = cx - barW / 2
-        val barH = when (range) {
-            BarRange.D14 -> when {
+        val barH = if (daily) {
+            when {
                 b.count <= 0 -> 3.dp.toPx() // zero = faint stub
                 else -> (plotH * b.count.coerceAtMost(2) / tickMax).coerceAtMost(plotH)
             }
-            else -> (plotH * b.count / tickMax).coerceAtMost(plotH)
-        }
+        } else (plotH * b.count / tickMax).coerceAtMost(plotH)
         val top = bottom - barH
+        val topLeft = Offset(cx - barW / 2, top)
         val barSize = Size(barW, barH.coerceAtLeast(1f))
-        val topLeft = Offset(left, top)
-        when (range) {
-            BarRange.D14 -> drawRoundRect(
+        if (daily) {
+            drawRoundRect(
                 color = when {
                     b.count <= 0 -> FizzLine          // 0 = faint white stub
-                    b.count == 1 -> FizzRedDeep       // 1 = deep cherry
-                    else -> FizzRed                   // 2 = bright cherry
+                    b.count == 1 -> FizzRedDeep       // 1 = deep maroon
+                    else -> FizzRed                   // 2+ = bright cherry
                 },
                 topLeft = topLeft, size = barSize, cornerRadius = radius
             )
-            else -> drawRoundRect(
+            if (i == selected) {
+                drawRoundRect(
+                    color = Color.White.copy(alpha = 0.85f),
+                    topLeft = topLeft, size = barSize, cornerRadius = radius,
+                    style = Stroke(1.5.dp.toPx())
+                )
+            }
+        } else {
+            drawRoundRect(
                 brush = Brush.verticalGradient(listOf(FizzRed, FizzRedDeep), startY = top, endY = bottom),
                 topLeft = topLeft, size = barSize, cornerRadius = radius
             )
-        }
-        if (i == selected) {
-            drawRoundRect(
-                color = Color.White.copy(alpha = 0.85f),
-                topLeft = topLeft, size = barSize, cornerRadius = radius,
-                style = Stroke(1.5.dp.toPx())
-            )
-        }
-        if (range != BarRange.D14 && b.count > 0) {
             centerPaint.color = FizzText.toArgb()
             drawContext.canvas.nativeCanvas.drawText(b.count.toString(), cx, top - 3.dp.toPx(), centerPaint)
         }
-        when (range) {
-            BarRange.D14 -> if ((n - 1 - i) % 7 == 0) {
-                // every 7 days back from today; the newest bar (today) is marked in red
-                centerPaint.color = if (i == n - 1) FizzRed.toArgb() else FizzMuted.toArgb()
-                drawContext.canvas.nativeCanvas.drawText(BarCountFormatter.format(b.date), cx, size.height - 3.dp.toPx(), centerPaint)
-            }
-            BarRange.W90 -> {} // count labels above bars are enough
-            BarRange.M365 -> {
-                centerPaint.color = FizzMuted.toArgb()
-                drawContext.canvas.nativeCanvas.drawText(
-                    b.date.month.getDisplayName(TextStyle.NARROW, Locale.US),
-                    cx, size.height - 3.dp.toPx(), centerPaint
-                )
-            }
-        }
+    }
+
+    if (daily && n >= 3) {
+        // start / mid / end date labels under the plot
+        val y = size.height - 3.dp.toPx()
+        leftPaint.color = FizzMuted.toArgb()
+        leftPaint.textAlign = Paint.Align.LEFT
+        drawContext.canvas.nativeCanvas.drawText(ShortDate.format(buckets.first().date), leftPad, y, leftPaint)
+        centerPaint.color = FizzMuted.toArgb()
+        drawContext.canvas.nativeCanvas.drawText(ShortDate.format(buckets[n / 2].date), leftPad + plotW / 2, y, centerPaint)
+        leftPaint.textAlign = Paint.Align.RIGHT
+        drawContext.canvas.nativeCanvas.drawText(ShortDate.format(buckets.last().date), size.width, y, leftPaint)
     }
 }
 
-/** Small detail card under the chart describing the selected bucket. */
+/** Small detail card under the daily chart: "Jan 14 · 2 drinks · place". */
 @Composable
-private fun BarDetailCard(bucket: DayCount, entries: List<PepperEntry>, range: BarRange) {
-    val title = when (range) {
-        BarRange.D14 -> bucket.date.format(DateTimeFormatter.ofPattern("EEE, MMM d"))
-        BarRange.W90 -> "Week of " + bucket.date.format(DateTimeFormatter.ofPattern("MMM d"))
-        BarRange.M365 -> bucket.date.format(DateTimeFormatter.ofPattern("MMMM"))
-    }
-    val subtitle = when (range) {
-        BarRange.D14 -> when {
-            bucket.count <= 0 -> "no drink"
-            else -> {
-                val place = entries.filter { it.date() == bucket.date }.minByOrNull { it.timestamp }?.location
-                if (place.isNullOrBlank()) null else place
-            }
+private fun DayDetailCard(bucket: DayCount, entries: List<PepperEntry>) {
+    val place = entries.filter { it.date() == bucket.date }.minByOrNull { it.timestamp }?.location
+    val text = buildString {
+        append(ShortDate.format(bucket.date))
+        append(" · ")
+        append("%d drink%s".format(bucket.count, if (bucket.count == 1) "" else "s"))
+        if (!place.isNullOrBlank()) {
+            append(" · ")
+            append(place)
         }
-        BarRange.W90 -> "%.1f a day on average".format(bucket.count / 7.0)
-        BarRange.M365 -> null
     }
-    Column(
+    Text(
+        text,
         Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(FizzCard)
-            .border(1.dp, FizzLine, RoundedCornerShape(18.dp))
-            .padding(horizontal = 14.dp, vertical = 10.dp)
-    ) {
-        Text(title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = FizzText)
-        val drinks = "%d drink%s".format(bucket.count, if (bucket.count == 1) "" else "s")
-        Text(
-            if (range == BarRange.D14 && bucket.count <= 0) subtitle ?: "no drink"
-            else drinks + (subtitle?.let { " · $it" } ?: ""),
-            fontSize = 12.sp, color = FizzMuted
-        )
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        fontSize = 12.sp, color = FizzMuted
+    )
+}
+
+/** "Weekday" chart card content: 7 fixed-height bar tracks Mo..Su, count above, day label below. */
+@Composable
+fun WeekdayChart(entries: List<PepperEntry>, modifier: Modifier = Modifier) {
+    val counts = Stats.byDayOfWeek(entries)
+    val max = counts.maxOrNull()?.coerceAtLeast(1) ?: 1
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        counts.forEachIndexed { i, c ->
+            val hot = c == max && c > 0
+            Column(
+                Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    c.toString(), fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
+                    color = if (c > 0) FizzText else FizzMuted
+                )
+                Box(Modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.BottomCenter) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .fillMaxHeight(if (c <= 0) 0.04f else (c.toFloat() / max).coerceIn(0.08f, 1f))
+                            .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 2.dp, bottomEnd = 2.dp))
+                            .background(if (hot) FizzRed else FizzRedDeep)
+                    )
+                }
+                Text(listOf("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su")[i], fontSize = 10.sp, color = FizzMuted)
+            }
+        }
     }
 }
 
-/** Track-and-fill row used by Stats (by format, top spots). */
+/** "Top places" proportion row: label, track bar, right-aligned count. */
 @Composable
-fun HBarRow(label: String, value: Int, max: Int, modifier: Modifier = Modifier) {
-    Row(modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, modifier = Modifier.width(92.dp), style = MaterialTheme.typography.bodySmall, color = FizzText)
+fun PlaceRow(label: String, value: Int, max: Int, modifier: Modifier = Modifier) {
+    Row(
+        modifier.fillMaxWidth().padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            label, Modifier.width(78.dp), fontSize = 11.sp, color = FizzText,
+            maxLines = 1, overflow = TextOverflow.Ellipsis
+        )
         Box(
-            Modifier.weight(1f).height(14.dp)
-                .clip(RoundedCornerShape(7.dp))
-                .background(FizzCard)
+            Modifier.weight(1f).height(8.dp)
+                .clip(RoundedCornerShape(50))
+                .background(Color.White.copy(alpha = 0.08f))
         ) {
             Box(
                 Modifier
                     .fillMaxWidth(value.toFloat() / max.coerceAtLeast(1))
                     .fillMaxHeight()
-                    .clip(RoundedCornerShape(7.dp))
-                    .background(Brush.horizontalGradient(listOf(FizzRed, Color(0xFF8A1226))))
+                    .clip(RoundedCornerShape(50))
+                    .background(FizzRed)
             )
         }
-        Text(value.toString(), modifier = Modifier.width(56.dp).padding(start = 8.dp), style = MaterialTheme.typography.bodySmall, color = FizzMuted)
+        Text(
+            value.toString(), Modifier.width(24.dp), fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold, color = FizzMuted, textAlign = TextAlign.End
+        )
     }
 }

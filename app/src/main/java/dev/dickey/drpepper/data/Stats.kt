@@ -21,6 +21,16 @@ object Stats {
             .groupingBy { it.location.trim() }.fold(0) { acc, e -> acc + e.quantity }
             .entries.sortedByDescending { it.value }.take(8).map { it.key to it.value }
 
+    /** Top [n] locations by drinks (quantity); the rest are bundled into an "Other" row. */
+    fun topPlaces(entries: List<PepperEntry>, n: Int = 5): List<Pair<String, Int>> {
+        val ranked = entries.filter { it.location.isNotBlank() }
+            .groupingBy { it.location.trim() }.fold(0) { acc, e -> acc + e.quantity }
+            .entries.sortedByDescending { it.value }.map { it.key to it.value }
+        if (ranked.size <= n) return ranked
+        val other = ranked.drop(n).sumOf { it.second }
+        return ranked.take(n) + ("Other" to other)
+    }
+
     fun ratingDistribution(entries: List<PepperEntry>): List<Pair<Int, Int>> =
         (1..5).map { star -> star to entries.count { it.rating == star } }
 

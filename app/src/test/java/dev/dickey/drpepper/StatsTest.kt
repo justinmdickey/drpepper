@@ -136,4 +136,33 @@ class StatsTest {
             entryAt(LocalDate.of(2024, 3, 1), Formats.CAN, qty = 2, sizeOz = 12.0)
         )), 0.001)
     }
+
+    @Test fun topPlacesTakesTopFiveAndBundlesOther() {
+        val entries = listOf(
+            entryAt(LocalDate.of(2024, 1, 1), Formats.CAN).copy(location = "Work", quantity = 5),
+            entryAt(LocalDate.of(2024, 1, 2), Formats.CAN).copy(location = "Home", quantity = 4),
+            entryAt(LocalDate.of(2024, 1, 3), Formats.CAN).copy(location = "Sonic", quantity = 3),
+            entryAt(LocalDate.of(2024, 1, 4), Formats.CAN).copy(location = "Deli", quantity = 2),
+            entryAt(LocalDate.of(2024, 1, 5), Formats.CAN).copy(location = "Work", quantity = 1),
+            entryAt(LocalDate.of(2024, 1, 6), Formats.CAN).copy(location = "Gas station", quantity = 2),
+            entryAt(LocalDate.of(2024, 1, 7), Formats.CAN).copy(location = "Airport", quantity = 1),
+            entryAt(LocalDate.of(2024, 1, 8), Formats.CAN).copy(location = "   ", quantity = 9) // blank ignored
+        )
+        val rows = Stats.topPlaces(entries)
+        assertEquals("Work" to 6, rows[0])
+        assertEquals("Home" to 4, rows[1])
+        assertEquals("Sonic" to 3, rows[2])
+        assertEquals("Deli" to 2, rows[3])
+        assertEquals("Gas station" to 2, rows[4])
+        // "Other" = Airport 1 (sum of the rest, blanks excluded)
+        assertEquals(6, rows.size)
+        assertEquals("Other" to 1, rows.last())
+    }
+
+    @Test fun topPlacesNoOtherWhenFew() {
+        val entries = listOf(
+            entryAt(LocalDate.of(2024, 1, 1), Formats.CAN).copy(location = "Work", quantity = 2)
+        )
+        assertEquals(listOf("Work" to 2), Stats.topPlaces(entries))
+    }
 }
