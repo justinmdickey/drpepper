@@ -18,6 +18,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.foundation.background
 import androidx.compose.material3.TextButton
@@ -86,34 +87,38 @@ fun CsvImportScreen(
     if (saved) return
 
     if (drafts.isEmpty()) {
-        Column(Modifier.fillMaxSize().safeDrawingPadding().background(FizzBg).padding(16.dp)
-            .verticalScroll(rememberScrollState())) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onBack) { Text("Back") }
-                Text("Import CSV", style = MaterialTheme.typography.titleLarge)
+        Surface(color = FizzBg, modifier = Modifier.fillMaxSize()) {
+            Column(Modifier.safeDrawingPadding().background(FizzBg).padding(16.dp)
+                .verticalScroll(rememberScrollState())) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = onBack) { Text("Back", color = FizzMuted) }
+                    Text("Import CSV", color = FizzText, style = MaterialTheme.typography.titleLarge)
+                }
+                Text(
+                    "Same format as Export: date, location, format, variant, size, quantity, rating, price, notes. Duplicates are skipped.",
+                    color = FizzMuted,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedButton(onClick = { picker.launch(arrayOf("text/*", "*/*")) }) { Text("Choose file", color = FizzText) }
+                    Button(onClick = { if (text.isNotBlank()) parse(text) }, enabled = text.isNotBlank()) { Text("Parse", color = FizzText) }
+                }
+                OutlinedTextField(
+                    value = text, onValueChange = { text = it },
+                    label = { Text("Or paste CSV", color = FizzMuted) }, minLines = 8,
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+                )
             }
-            Text(
-                "Same format as Export: date, location, format, variant, size, quantity, rating, price, notes. Duplicates are skipped.",
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = { picker.launch(arrayOf("text/*", "*/*")) }) { Text("Choose file") }
-                Button(onClick = { if (text.isNotBlank()) parse(text) }, enabled = text.isNotBlank()) { Text("Parse") }
-            }
-            OutlinedTextField(
-                value = text, onValueChange = { text = it },
-                label = { Text("Or paste CSV") }, minLines = 8,
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
-            )
         }
         return
     }
 
     // Preview mode: list scrolls, the Save bar stays fixed at the bottom.
-    Column(Modifier.fillMaxSize().safeDrawingPadding().background(FizzBg).padding(16.dp)) {
-        Text("Preview — $summary", style = MaterialTheme.typography.titleMedium)
-        TextButton(onClick = { drafts = emptyList(); selected = emptyList() }) { Text("Back to paste") }
+    Surface(color = FizzBg, modifier = Modifier.fillMaxSize()) {
+        Column(Modifier.safeDrawingPadding().background(FizzBg).padding(16.dp)) {
+            Text("Preview — $summary", color = FizzText, style = MaterialTheme.typography.titleMedium)
+            TextButton(onClick = { drafts = emptyList(); selected = emptyList() }) { Text("Back to paste", color = FizzMuted) }
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             itemsIndexed(drafts) { i, d ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -125,12 +130,12 @@ fun CsvImportScreen(
                     )
                     Column(Modifier.weight(1f)) {
                         Text("${Formats.label(d.format)} · ${d.variant}" + if (d.quantity > 1) " ×${d.quantity}" else "",
-                            style = MaterialTheme.typography.bodyMedium)
+                            color = FizzText, style = MaterialTheme.typography.bodyMedium)
                         Text(listOfNotNull(
                             "${d.date}",
                             d.location.takeIf { it.isNotBlank() },
                             d.notes.takeIf { it.isNotBlank() }
-                        ).joinToString(" · "), style = MaterialTheme.typography.bodySmall)
+                        ).joinToString(" · "), color = FizzMuted, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
@@ -144,6 +149,7 @@ fun CsvImportScreen(
                 }
             },
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
-        ) { Text("Save ${selected.count { it }} entries") }
+        ) { Text("Save ${selected.count { it }} entries", color = FizzText) }
+        }
     }
 }
