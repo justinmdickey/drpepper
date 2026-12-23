@@ -49,9 +49,9 @@ fun StatsScreen(entries: List<PepperEntry>) {
             FizzChip("1y", range == BarRange.M365, onClick = { range = BarRange.M365 })
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            FizzStat(Stats.total(ranged).toString(), "In ${if (rangeDays == 365) "1y" else "${rangeDays}d"}", Modifier.weight(1f))
-            FizzStat("%.1f".format(Stats.perDay(ranged, rangeDays, today)), "Per day", Modifier.weight(1f))
-            FizzStat("%.0f".format(Stats.totalOz(ranged)), "Oz", Modifier.weight(1f))
+            FizzStat(Stats.total(ranged).toString(), "Drinks · ${if (rangeDays == 365) "1y" else "${rangeDays}d"}", Modifier.weight(1f))
+            FizzStat("%.1f".format(Stats.perDay(ranged, rangeDays, today)), "Drinks per day", Modifier.weight(1f))
+            FizzStat("%.0f".format(Stats.totalOz(ranged)), "Oz poured", Modifier.weight(1f))
         }
 
         FizzCard {
@@ -60,14 +60,14 @@ fun StatsScreen(entries: List<PepperEntry>) {
         }
 
         FizzCard {
-            FizzLabel("By format")
+            FizzLabel("By format · drinks")
             val byFormat = Stats.byFormat(ranged)
             val max = byFormat.maxOfOrNull { it.second } ?: 1
             byFormat.forEach { (key, value) -> HBarRow(Formats.label(key), value, max) }
         }
 
         FizzCard {
-            FizzLabel("Top spots")
+            FizzLabel("Top spots · drinks")
             val spots = Stats.byLocation(ranged)
             val max = spots.maxOfOrNull { it.second } ?: 1
             spots.forEach { (label, value) -> HBarRow(label, value, max) }
@@ -85,6 +85,9 @@ fun StatsScreen(entries: List<PepperEntry>) {
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
             }
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {
+                Text("drinks per day", fontSize = 10.sp, color = FizzMuted)
+            }
         }
 
         Stats.firstEntry(entries)?.let { first ->
@@ -93,7 +96,7 @@ fun StatsScreen(entries: List<PepperEntry>) {
                     Text("FIRST SIP", fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp,
                         color = FizzLabel, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp))
                     Text(
-                        "${first.date()} · ${first.location.ifBlank { "—" }} ${Formats.label(first.format).lowercase()}",
+                        "${plainDate(first.date())} · ${first.location.ifBlank { "—" }} ${Formats.label(first.format).lowercase()}",
                         color = FizzText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold
                     )
                 }

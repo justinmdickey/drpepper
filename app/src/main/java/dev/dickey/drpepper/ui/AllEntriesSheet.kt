@@ -46,7 +46,8 @@ fun AllEntriesSheet(
     val filtered = entries.filter { e ->
         (filter == null || e.format == filter) &&
             (query.isBlank() || e.location.contains(query, true) || e.variant.contains(query, true) ||
-                e.notes.contains(query, true) || e.date().toString().contains(query))
+                e.notes.contains(query, true) || e.date().toString().contains(query) ||
+                plainDate(e.date()).lowercase().contains(query.lowercase()))
     }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = FizzPanel) {
