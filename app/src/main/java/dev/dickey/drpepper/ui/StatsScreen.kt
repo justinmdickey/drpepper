@@ -74,19 +74,16 @@ fun StatsScreen(entries: List<PepperEntry>) {
         }
 
         FizzCard {
-            FizzLabel("By day of week")
+            FizzLabel("By day of week · drinks")
             val dow = Stats.byDayOfWeek(ranged)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                FizzBars(dow.map { dev.dickey.drpepper.data.DayCount(today, it) }, Modifier.fillMaxWidth(), height = 70)
+                FizzBars(dow.map { dev.dickey.drpepper.data.DayCount(today, it) }, Modifier.fillMaxWidth(), height = 70, showCounts = true)
             }
             Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
                 listOf("M", "T", "W", "T", "F", "S", "S").forEach {
                     Text(it, Modifier.weight(1f), fontSize = 10.sp, color = FizzMuted,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
-            }
-            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {
-                Text("drinks per day", fontSize = 10.sp, color = FizzMuted)
             }
         }
 

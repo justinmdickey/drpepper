@@ -54,7 +54,7 @@ private val BarCountFormatter = DateTimeFormatter.ofPattern("MMM d")
 
 /** Fizzy vertical bars: red gradient columns, rounded tops. */
 @Composable
-fun FizzBars(days: List<DayCount>, modifier: Modifier = Modifier, height: Int = 90) {
+fun FizzBars(days: List<DayCount>, modifier: Modifier = Modifier, height: Int = 90, showCounts: Boolean = false) {
     val max = (days.maxOfOrNull { it.count } ?: 1).coerceAtLeast(1)
     Row(
         modifier.height(height.dp),
@@ -63,11 +63,33 @@ fun FizzBars(days: List<DayCount>, modifier: Modifier = Modifier, height: Int = 
     ) {
         for (d in days) {
             val h = (d.count.toFloat() / max.toFloat()).coerceIn(0.04f, 1f)
-            Box(
-                Modifier.weight(1f).fillMaxHeight(h)
+            val barModifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(h)
+                .clip(RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp, bottomStart = 2.dp, bottomEnd = 2.dp))
+                .background(Brush.verticalGradient(listOf(FizzRed, FizzBarLow)))
+            if (showCounts) {
+                Column(
+                    Modifier.weight(1f),
+                    verticalArrangement = Arrangement.Bottom,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        d.count.toString(),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (d.count > 0) FizzText else FizzMuted,
+                        modifier = Modifier.fillMaxWidth().height(14.dp),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                    Box(barModifier)
+                }
+            } else {
+                Box(Modifier.weight(1f).fillMaxHeight(h)
                     .clip(RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp, bottomStart = 2.dp, bottomEnd = 2.dp))
                     .background(Brush.verticalGradient(listOf(FizzRed, FizzBarLow)))
-            )
+                )
+            }
         }
     }
 }
