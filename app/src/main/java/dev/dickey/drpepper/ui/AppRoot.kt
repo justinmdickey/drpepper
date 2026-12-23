@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import dev.dickey.drpepper.PepperApp
 import dev.dickey.drpepper.PepperViewModel
 import dev.dickey.drpepper.data.PepperEntry
+import java.time.LocalDate
 
 /**
  * Single-page shell: HomeScreen is the whole app. Settings opens as a full-screen
@@ -27,13 +28,15 @@ fun AppRoot(app: PepperApp, vm: PepperViewModel) {
     var showImport by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<PepperEntry?>(null) }
+    var logRange by remember { mutableStateOf<ClosedRange<LocalDate>?>(null) }
 
     Box(Modifier.fillMaxSize().background(FizzBg)) {
         HomeScreen(
             entries = entries,
             onAddDrink = { showDrink = true },
             onOpenSettings = { showSettings = true },
-            onSeeAll = { showAll = true },
+            onSeeAll = { logRange = null; showAll = true },
+            onSeeRange = { r -> logRange = r; showAll = true },
             onEdit = { editing = it }
         )
 
@@ -79,7 +82,8 @@ fun AppRoot(app: PepperApp, vm: PepperViewModel) {
     if (showAll) {
         AllEntriesSheet(
             entries = entries,
-            onDismiss = { showAll = false },
+            range = logRange,
+            onDismiss = { showAll = false; logRange = null },
             onEdit = { editing = it; showAll = false }
         )
     }

@@ -3,6 +3,7 @@ package dev.dickey.drpepper.ui
 import android.graphics.Paint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,6 +44,9 @@ import dev.dickey.drpepper.data.PepperEntry
 import dev.dickey.drpepper.data.Stats
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
+import kotlin.math.roundToInt
 
 /** Dashboard ranges: chip label, day count and the hero's "Last …" caption. */
 enum class DashRange(val days: Int, val chipLabel: String, val heroLabel: String) {
@@ -56,14 +60,16 @@ private val ChartLeftPad = 18.dp // room for y tick labels
 internal val ShortDate = DateTimeFormatter.ofPattern("MMM d")
 
 /**
- * The "Daily" chart card: daily bars for 7d/30d (0 stub, 1 maroon, 2+ cherry, tappable for a
- * detail card), weekly bars for 90d and monthly bars for 1y, with faint grid lines + tick labels.
+ * The "Daily" chart card: daily bars for 7d/30d (0 stub, 1 maroon, 2+ cherry), weekly bars for
+ * 90d and monthly bars for 1y, with faint grid lines + tick labels. Every mode gets a short
+ * x-axis date row and a tappable bar that opens a detail card with a "See logs" shortcut.
  */
 @Composable
 fun DashboardChart(
     entries: List<PepperEntry>,
     range: DashRange,
     today: LocalDate,
+    onSeeRange: (ClosedRange<LocalDate>) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val daily = range == DashRange.D7 || range == DashRange.D30
@@ -81,37 +87,80 @@ fun DashboardChart(
         DashRange.Y1 -> listOf(0f, 10f, 20f)
     }
     var tapped by remember(entries, range) { mutableStateOf(-1) }
-    val selected = if (daily && tapped in buckets.indices) tapped else -1
+    val selected = if (tapped in buckets.indices) tapped else -1
+    val labels = remember(buckets, range) { chartLabels(buckets, range) }
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.fillMaxWidth().height(if (daily) 96.dp else 112.dp)) {
             Canvas(
-                Modifier.matchParentSize().then(
-                    if (daily) Modifier.pointerInput(range, buckets.size) {
-                        detectTapGestures { pos ->
-                            val pad = with(density) { ChartLeftPad.toPx() }
-                            val slot = (size.width - pad) / buckets.size
-                            tapped = ((pos.x - pad) / slot).toInt().coerceIn(0, (buckets.size - 1).coerceAtLeast(0))
-                        }
-                    } else Modifier
-                )
+                Modifier.matchParentSize().pointerInput(range, buckets.size) {
+                    detectTapGestures { pos ->
+                        val pad = with(density) { ChartLeftPad.toPx() }
+                        val slot = (size.width - pad) / buckets.size
+                        tapped = ((pos.x - pad) / slot).toInt().coerceIn(0, (buckets.size - 1).coerceAtLeast(0))
+                    }
+                }
             ) {
                 drawDashboard(buckets, daily, ticks, selected)
             }
         }
-        if (daily && selected >= 0) {
-            DayDetailCard(buckets[selected], entries)
+        if (labels.isNotEmpty()) {
+            // X-axis date row: max 5 short labels, spread evenly, inset past the y tick gutter.
+            Row(
+                Modifier.fillMaxWidth().padding(start = ChartLeftPad),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                labels.forEach {
+                    Text(it, fontSize = 10.sp, color = FizzMuted, maxLines = 1)
+                }
+            }
+        }
+        if (selected >= 0) {
+            val b = buckets[selected]
+            if (daily) {
+                DayDetailCard(b, entries)
+            } else {
+                val r = if (range == DashRange.D90) b.date..b.date.plusDays(6)
+                else b.date..b.date.withDayOfMonth(b.date.lengthOfMonth())
+                BucketDetailCard(rangeLabel(r), b.count) { onSeeRange(r) }
+            }
         }
     }
 }
 
-/** Pure Canvas rendering: grid lines, y ticks, bars, count labels and x date labels. */
+/** Evenly spaced indices into 0 until [count], always including both ends, capped at [max]. */
+internal fun pickLabelIndices(count: Int, max: Int): List<Int> {
+    if (count <= 0) return emptyList()
+    if (count <= max) return (0 until count).toList()
+    if (max <= 1) return listOf(0)
+    return (0 until max).map { i -> (i * (count - 1).toFloat() / (max - 1)).roundToInt() }
+}
+
+/** Short x-axis labels per bucket list: daily = start/mid/end, weekly = week starts, monthly = months. */
+internal fun chartLabels(buckets: List<DayCount>, range: DashRange): List<String> {
+    if (buckets.isEmpty()) return emptyList()
+    return when (range) {
+        DashRange.D7, DashRange.D30 ->
+            listOf(0, buckets.size / 2, buckets.lastIndex).distinct().map { ShortDate.format(buckets[it].date) }
+        DashRange.D90 ->
+            pickLabelIndices(buckets.size, 5).map { ShortDate.format(buckets[it].date) }
+        DashRange.Y1 -> {
+            // Month names only while the span stays inside one year; otherwise "Jan 1" style.
+            val ambiguous = buckets.first().date.year != buckets.last().date.year
+            pickLabelIndices(buckets.size, 4).map { i ->
+                val d = buckets[i].date
+                if (ambiguous) ShortDate.format(d) else d.month.getDisplayName(TextStyle.SHORT, Locale.US)
+            }
+        }
+    }
+}
+
+/** Pure Canvas rendering: grid lines, y ticks, bars, count labels and selection stroke. */
 private fun DrawScope.drawDashboard(buckets: List<DayCount>, daily: Boolean, ticks: List<Float>, selected: Int) {
     if (buckets.isEmpty()) return
     val leftPad = ChartLeftPad.toPx()
-    val labelH = 14.dp.toPx()
     val topPad = if (daily) 6.dp.toPx() else 16.dp.toPx() // room for count labels above tall bars
-    val bottom = size.height - labelH
+    val bottom = size.height
     val plotH = bottom - topPad
     val tickMax = ticks.last()
 
@@ -171,21 +220,37 @@ private fun DrawScope.drawDashboard(buckets: List<DayCount>, daily: Boolean, tic
                 brush = Brush.verticalGradient(listOf(FizzRed, FizzRedDeep), startY = top, endY = bottom),
                 topLeft = topLeft, size = barSize, cornerRadius = radius
             )
+            if (i == selected) {
+                drawRoundRect(
+                    color = Color.White.copy(alpha = 0.85f),
+                    topLeft = topLeft, size = barSize, cornerRadius = radius,
+                    style = Stroke(1.5.dp.toPx())
+                )
+            }
             centerPaint.color = FizzText.toArgb()
             drawContext.canvas.nativeCanvas.drawText(b.count.toString(), cx, top - 3.dp.toPx(), centerPaint)
         }
     }
+}
 
-    if (daily && n >= 3) {
-        // start / mid / end date labels under the plot
-        val y = size.height - 3.dp.toPx()
-        leftPaint.color = FizzMuted.toArgb()
-        leftPaint.textAlign = Paint.Align.LEFT
-        drawContext.canvas.nativeCanvas.drawText(ShortDate.format(buckets.first().date), leftPad, y, leftPaint)
-        centerPaint.color = FizzMuted.toArgb()
-        drawContext.canvas.nativeCanvas.drawText(ShortDate.format(buckets[n / 2].date), leftPad + plotW / 2, y, centerPaint)
-        leftPaint.textAlign = Paint.Align.RIGHT
-        drawContext.canvas.nativeCanvas.drawText(ShortDate.format(buckets.last().date), size.width, y, leftPaint)
+/** Detail card under weekly/monthly taps: range text, count and a "See logs" shortcut. */
+@Composable
+private fun BucketDetailCard(rangeText: String, count: Int, onSeeLogs: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(FizzCard)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            "$rangeText · %d drink%s".format(count, if (count == 1) "" else "s"),
+            fontSize = 12.sp, color = FizzMuted, modifier = Modifier.weight(1f), maxLines = 1
+        )
+        Text(
+            "See logs", color = FizzRed, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.clickable(onClick = onSeeLogs)
+        )
     }
 }
 

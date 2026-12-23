@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.dickey.drpepper.data.Formats
 import dev.dickey.drpepper.data.PepperEntry
+import java.time.LocalDate
 
 /**
  * The whole History as a sheet over Home: search, format filter,
@@ -35,6 +36,7 @@ import dev.dickey.drpepper.data.PepperEntry
 @Composable
 fun AllEntriesSheet(
     entries: List<PepperEntry>,
+    range: ClosedRange<LocalDate>? = null,
     onDismiss: () -> Unit,
     onEdit: (PepperEntry) -> Unit
 ) {
@@ -44,7 +46,8 @@ fun AllEntriesSheet(
     var limit by remember { mutableStateOf(40) }
 
     val filtered = entries.filter { e ->
-        (filter == null || e.format == filter) &&
+        (range == null || e.date() in range) &&
+            (filter == null || e.format == filter) &&
             (query.isBlank() || e.location.contains(query, true) || e.variant.contains(query, true) ||
                 e.notes.contains(query, true) || e.date().toString().contains(query) ||
                 plainDate(e.date()).lowercase().contains(query.lowercase()))
@@ -55,7 +58,10 @@ fun AllEntriesSheet(
             Modifier.fillMaxWidth().fillMaxHeight(0.85f).padding(horizontal = 18.dp).padding(bottom = 24.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                FizzLabel("All ${filtered.size}")
+                FizzLabel(
+                    if (range != null) "${rangeLabel(range)} · ${filtered.size}"
+                    else "All ${filtered.size}"
+                )
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = onDismiss) { Text("Done", color = FizzRed, fontWeight = FontWeight.Bold) }
             }
