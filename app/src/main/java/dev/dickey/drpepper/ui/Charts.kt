@@ -274,6 +274,6 @@ fun HBarRow(label: String, value: Int, max: Int, modifier: Modifier = Modifier) 
                     .background(Brush.horizontalGradient(listOf(FizzRed, Color(0xFF8A1226))))
             )
         }
-        Text(value.toString(), modifier = Modifier.width(34.dp).padding(start = 8.dp), style = MaterialTheme.typography.bodySmall, color = FizzMuted)
+        Text(value.toString(), modifier = Modifier.width(56.dp).padding(start = 8.dp), style = MaterialTheme.typography.bodySmall, color = FizzMuted)
     }
 }

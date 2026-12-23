@@ -28,6 +28,8 @@ import dev.dickey.drpepper.data.Formats
 import dev.dickey.drpepper.data.PepperEntry
 import dev.dickey.drpepper.data.Stats
 import java.time.LocalDate
+import java.time.format.TextStyle
+import java.util.Locale
 
 /** Dashboard home: stat tiles, 14-day bars, recent feed. */
 @Composable
@@ -42,8 +44,8 @@ fun HomeScreen(
     ) {
         val today = LocalDate.now()
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            FizzStat(Stats.total(entries).toString(), "Total", Modifier.weight(1f))
-            FizzStat(Stats.currentStreak(entries, today).toString(), "Streak", Modifier.weight(1f))
+            FizzStat(Stats.total(entries).toString(), "Drinks", Modifier.weight(1f))
+            FizzStat(Stats.currentStreak(entries, today).toString(), "Day streak", Modifier.weight(1f))
             FizzStat(Stats.thisMonth(entries, today).toString(), "This month", Modifier.weight(1f))
         }
         FizzCard {
@@ -106,6 +108,20 @@ fun prettyDate(d: LocalDate): String {
     return when (d) {
         today -> "Today"
         today.minusDays(1) -> "Yesterday"
-        else -> d.toString()
+        else -> plainDate(d)
     }
+}
+
+/** Plain-English date: month full name + day with ordinal suffix, e.g. "January 14th". */
+internal fun plainDate(d: LocalDate): String {
+    val month = d.month.getDisplayName(TextStyle.FULL, Locale.US)
+    val day = d.dayOfMonth
+    val suffix = when {
+        day in 11..13 -> "th"
+        day % 10 == 1 -> "st"
+        day % 10 == 2 -> "nd"
+        day % 10 == 3 -> "rd"
+        else -> "th"
+    }
+    return "$month $day$suffix"
 }
