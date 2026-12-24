@@ -55,6 +55,12 @@ suspend fun downloadAndInstallApk(
     return ok
 }
 
+/** Browser fallback when the in-app download fails. */
+fun openReleasePage(ctx: android.content.Context) {
+    ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/justinmdickey/drpepper/releases/latest"))
+        .apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+}
+
 /**
  * Checks GitHub Releases once when the app opens. If a newer version exists,
  * shows a bar in the palette; tapping it downloads the APK and opens the installer.
@@ -65,6 +71,7 @@ fun UpdateBanner(app: PepperApp, content: @Composable () -> Unit) {
     val scope = rememberCoroutineScope()
     var update by remember { mutableStateOf<GhRelease?>(null) }
     var installing by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize()) {
         val release = update
@@ -77,22 +84,34 @@ fun UpdateBanner(app: PepperApp, content: @Composable () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Update ${release.tag_name} is out",
+                    if (failed) "Download failed. Retry, or open the release page."
+                    else "Update ${release.tag_name} is out",
                     modifier = Modifier.weight(1f),
                     fontSize = 13.sp, color = FizzText
                 )
+                if (failed) {
+                    TextButton(
+                        onClick = { openReleasePage(ctx) },
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)
+                    ) { Text("Releases", color = FizzRed, fontWeight = FontWeight.Bold) }
+                }
                 TextButton(
                     onClick = {
                         installing = true
+                        failed = false
                         scope.launch {
-                            downloadAndInstallApk(ctx, app.container.updateChecker, release)
+                            failed = !downloadAndInstallApk(ctx, app.container.updateChecker, release)
                             installing = false
                         }
                     },
                     enabled = !installing
                 ) {
                     Text(
-                        if (installing) "Downloading…" else "Install",
+                        when {
+                            installing -> "Downloading…"
+                            failed -> "Retry"
+                            else -> "Install"
+                        },
                         color = FizzRed, fontWeight = FontWeight.Bold
                     )
                 }

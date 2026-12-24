@@ -55,14 +55,20 @@ fun DrinkSheet(
     var notes by remember { mutableStateOf(existing?.notes.orEmpty()) }
     var date by remember { mutableStateOf(existing?.date() ?: LocalDate.now()) }
     var more by remember { mutableStateOf(existing != null) }
+    var quantity by remember { mutableStateOf(existing?.quantity ?: 1) }
+    var rating by remember { mutableStateOf(existing?.rating ?: 0) }
+    var sizeOzText by remember { mutableStateOf(existing?.sizeOz.takeIf { it > 0 }?.let { if (it % 1 == 0.0) it.toInt().toString() else it.toString() }.orEmpty()) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    val priceInvalid = price.isNotBlank() && price.toDoubleOrNull() == null
 
     fun save() {
+        if (priceInvalid) return // red hint shows why nothing happened
         val cents = price.toDoubleOrNull()?.let { (it * 100).toInt() } ?: 0
         onSave(
             EntryDraft(
                 date = date, location = location, format = format, variant = variant,
-                sizeOz = existing?.sizeOz ?: 0.0,
-                quantity = existing?.quantity ?: 1, rating = existing?.rating ?: 0,
+                sizeOz = sizeOzText.toDoubleOrNull()?.coerceIn(0.0, 200.0) ?: 0.0,
+                quantity = quantity, rating = rating,
                 priceCents = cents, notes = notes
             )
         )
@@ -130,16 +136,38 @@ fun DrinkSheet(
                         Variants.all.forEach { v -> FizzChip(v, variant == v, { variant = v }) }
                     }
                     FizzField(price, { price = it }, "Price $ (optional)")
-                    FizzField(notes, { notes = it }, "Notes (optional)")
+                    if (priceInvalid) {
+                        Text("That price doesn't look right — try 2.50", color = FizzRed, fontSize = 12.sp)
+                    }
+                    FizzField(sizeOzText, { sizeOzText = it }, "Size in oz (blank = format default)")
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Quantity", fontSize = 13.sp, color = FizzMuted, modifier = Modifier.weight(1f))
+                        FizzChip("−", selected = false, onClick = { if (quantity > 1) quantity-- })
+                        Text("×$quantity", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = FizzText)
+                        FizzChip("+", selected = false, onClick = { quantity = (quantity + 1).coerceAtMost(99) })
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Rating", fontSize = 13.sp, color = FizzMuted, modifier = Modifier.weight(1f))
+                        (1..5).forEach { s ->
+                            FizzChip(if (s <= rating) "★" else "☆", selected = s <= rating, onClick = {
+                                rating = if (rating == s) 0 else s
+                            })
+                        }
+                    }
                 }
             }
 
             FizzButton(if (existing == null) "Fizzy +1" else "Save", ::save)
             if (onDelete != null) {
                 TextButton(
-                    onClick = onDelete,
+                    onClick = { if (confirmDelete) onDelete() else confirmDelete = true },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Delete", color = FizzRed, fontWeight = FontWeight.Bold) }
+                ) {
+                    Text(
+                        if (confirmDelete) "Tap again to delete for good" else "Delete",
+                        color = FizzRed, fontWeight = FontWeight.Bold
+                    )
+                }
             }
         }
     }

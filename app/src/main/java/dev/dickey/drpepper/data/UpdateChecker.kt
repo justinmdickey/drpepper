@@ -66,6 +66,8 @@ class UpdateChecker(
                 }
             }
             true
-        }.getOrDefault(false)
+        }.getOrDefault(false).also { ok ->
+            if (!ok) runCatching { target.delete() } // no half-downloaded APK left behind
+        }
     }
 }
