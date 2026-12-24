@@ -57,7 +57,7 @@ fun DrinkSheet(
     var more by remember { mutableStateOf(existing != null) }
     var quantity by remember { mutableStateOf(existing?.quantity ?: 1) }
     var rating by remember { mutableStateOf(existing?.rating ?: 0) }
-    var sizeOzText by remember { mutableStateOf(existing?.sizeOz.takeIf { it > 0 }?.let { if (it % 1 == 0.0) it.toInt().toString() else it.toString() }.orEmpty()) }
+    var sizeOzText by remember { mutableStateOf(existing?.sizeOz?.takeIf { it > 0 }?.let { if (it % 1 == 0.0) it.toInt().toString() else it.toString() }.orEmpty()) }
     var confirmDelete by remember { mutableStateOf(false) }
     val priceInvalid = price.isNotBlank() && price.toDoubleOrNull() == null
 

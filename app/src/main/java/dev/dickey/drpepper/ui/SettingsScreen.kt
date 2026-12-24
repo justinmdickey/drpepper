@@ -163,7 +163,7 @@ private fun UpdateRow(app: PepperApp, state: UpdateState, onCheck: () -> Unit) {
                     state == UpdateState.Idle || state == UpdateState.Checking -> "Checking…"
                     state == UpdateState.UpToDate -> "Up to date (v${BuildConfig.VERSION_NAME})"
                     state == UpdateState.Error -> "Couldn't reach GitHub"
-                    state is UpdateState.Available -> "${state.release.tag_name} available"
+                    else -> "${(state as UpdateState.Available).release.tag_name} available"
                 },
                 fontSize = 12.sp, color = if (failed) FizzRed else FizzMuted
             )
