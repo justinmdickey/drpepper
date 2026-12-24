@@ -148,6 +148,7 @@ private fun UpdateRow(app: PepperApp, state: UpdateState, onCheck: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var installing by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -157,28 +158,38 @@ private fun UpdateRow(app: PepperApp, state: UpdateState, onCheck: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text("Check for updates", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = FizzText)
             Text(
-                when (state) {
-                    UpdateState.Idle, UpdateState.Checking -> "Checking…"
-                    UpdateState.UpToDate -> "Up to date (v${BuildConfig.VERSION_NAME})"
-                    UpdateState.Error -> "Couldn't reach GitHub"
-                    is UpdateState.Available -> "${state.release.tag_name} available"
+                when {
+                    failed -> "Download failed — retry, or open the release page"
+                    state == UpdateState.Idle || state == UpdateState.Checking -> "Checking…"
+                    state == UpdateState.UpToDate -> "Up to date (v${BuildConfig.VERSION_NAME})"
+                    state == UpdateState.Error -> "Couldn't reach GitHub"
+                    else -> "${(state as UpdateState.Available).release.tag_name} available"
                 },
-                fontSize = 12.sp, color = FizzMuted
+                fontSize = 12.sp, color = if (failed) FizzRed else FizzMuted
             )
         }
-        when (state) {
-            is UpdateState.Available -> TextButton(
-                onClick = {
-                    installing = true
-                    scope.launch {
-                        downloadAndInstallApk(ctx, app.container.updateChecker, state.release)
-                        installing = false
-                    }
-                },
-                enabled = !installing
-            ) { Text(if (installing) "Downloading…" else "Install", color = FizzRed, fontWeight = FontWeight.Bold) }
-            else -> TextButton(onClick = onCheck, enabled = state != UpdateState.Checking) {
-                Text("Check", color = FizzRed, fontWeight = FontWeight.Bold)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (failed) {
+                TextButton(
+                    onClick = { openReleasePage(ctx) },
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)
+                ) { Text("Releases", color = FizzRed, fontWeight = FontWeight.Bold) }
+            }
+            when {
+                state is UpdateState.Available -> TextButton(
+                    onClick = {
+                        installing = true
+                        failed = false
+                        scope.launch {
+                            failed = !downloadAndInstallApk(ctx, app.container.updateChecker, state.release)
+                            installing = false
+                        }
+                    },
+                    enabled = !installing
+                ) { Text(if (installing) "Downloading…" else if (failed) "Retry" else "Install", color = FizzRed, fontWeight = FontWeight.Bold) }
+                else -> TextButton(onClick = onCheck, enabled = state != UpdateState.Checking) {
+                    Text("Check", color = FizzRed, fontWeight = FontWeight.Bold)
+                }
             }
         }
     }
