@@ -17,8 +17,8 @@ android {
         applicationId = "dev.dickey.drpepper"
         minSdk = 31
         targetSdk = 37
-        versionName = "3.0.6"
-        versionCode = 26122421
+        versionName = "3.0.7"
+        versionCode = 26122422
     }
 
     signingConfigs {
