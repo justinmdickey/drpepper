@@ -53,7 +53,10 @@ fun CsvImportScreen(
     val ctx = LocalContext.current
     var text by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
-    // Non-null once parsed: switches to preview mode.
+    // True once parsed: switches to preview mode. Gate on this, not on
+    // drafts.isEmpty(), or a file with only duplicates/bad rows silently
+    // stays on the input screen with no feedback.
+    var parsed by remember { mutableStateOf(false) }
     var drafts by remember { mutableStateOf<List<EntryDraft>>(emptyList()) }
     var selected by remember { mutableStateOf<List<Boolean>>(emptyList()) }
     var summary by remember { mutableStateOf("") }
@@ -61,6 +64,7 @@ fun CsvImportScreen(
 
     fun parse(csv: String) {
         val result = CsvParser.parse(csv, existing)
+        parsed = true
         drafts = result.drafts
         selected = List(result.drafts.size) { true }
         summary = buildString {
@@ -86,7 +90,7 @@ fun CsvImportScreen(
     }
     if (saved) return
 
-    if (drafts.isEmpty()) {
+    if (!parsed) {
         Surface(color = FizzBg, modifier = Modifier.fillMaxSize()) {
             Column(Modifier.safeDrawingPadding().background(FizzBg).padding(16.dp)
                 .verticalScroll(rememberScrollState())) {
@@ -118,7 +122,7 @@ fun CsvImportScreen(
     Surface(color = FizzBg, modifier = Modifier.fillMaxSize()) {
         Column(Modifier.safeDrawingPadding().background(FizzBg).padding(16.dp)) {
             Text("Preview — $summary", color = FizzText, style = MaterialTheme.typography.titleMedium)
-            TextButton(onClick = { drafts = emptyList(); selected = emptyList() }) { Text("Back to paste", color = FizzMuted) }
+            TextButton(onClick = { parsed = false; drafts = emptyList(); selected = emptyList() }) { Text("Back to paste", color = FizzMuted) }
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             itemsIndexed(drafts) { i, d ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -141,6 +145,7 @@ fun CsvImportScreen(
             }
         }
         Button(
+            enabled = selected.any { it },
             onClick = {
                 val chosen = drafts.filterIndexed { i, _ -> selected.getOrElse(i) { true } }
                 if (chosen.isNotEmpty()) {

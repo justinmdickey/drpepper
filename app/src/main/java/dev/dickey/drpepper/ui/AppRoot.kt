@@ -51,6 +51,17 @@ fun AppRoot(app: PepperApp, vm: PepperViewModel) {
                 )
             }
         }
+
+        // Import must live inside this Box: as a sibling after it, inside
+        // UpdateBanner's Column, it stacks below the full-size Box and is
+        // rendered off-screen, so tapping Import appeared to do nothing.
+        if (showImport) {
+            CsvImportScreen(
+                existing = entries,
+                onSave = { vm.addAll(it) },
+                onBack = { showImport = false }
+            )
+        }
     }
 
     if (showDrink || editing != null) {
@@ -88,11 +99,4 @@ fun AppRoot(app: PepperApp, vm: PepperViewModel) {
         )
     }
 
-    if (showImport) {
-        CsvImportScreen(
-            existing = entries,
-            onSave = { vm.addAll(it) },
-            onBack = { showImport = false }
-        )
-    }
 }
