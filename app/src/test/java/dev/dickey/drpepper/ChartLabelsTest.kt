@@ -1,7 +1,9 @@
 package dev.dickey.drpepper
 
 import dev.dickey.drpepper.data.DayCount
+import dev.dickey.drpepper.data.EntryDraft
 import dev.dickey.drpepper.ui.DashRange
+import dev.dickey.drpepper.ui.allMonths
 import dev.dickey.drpepper.ui.chartLabels
 import dev.dickey.drpepper.ui.pickLabelIndices
 import dev.dickey.drpepper.ui.rangeLabel
@@ -51,6 +53,23 @@ class ChartLabelsTest {
         val labels = chartLabels(buckets, DashRange.Y1)
         assertEquals("Dec 1", labels.first())
         assertEquals("Jun 1", labels.last())
+    }
+
+    @Test fun allMonthsCoversFirstEntryThroughToday() {
+        val entries = listOf(
+            EntryDraft(LocalDate.of(2025, 12, 15)).toEntry(),
+            EntryDraft(LocalDate.of(2026, 6, 1)).toEntry()
+        )
+        // Dec 2025 .. Jan 2027 inclusive = 14 months.
+        assertEquals(14, allMonths(entries, LocalDate.of(2027, 1, 1)))
+        assertEquals(12, allMonths(emptyList(), LocalDate.of(2027, 1, 1)))
+    }
+
+    @Test fun allLabelsSpanYearsLikeMonthly() {
+        val buckets = (0..13).map { DayCount(LocalDate.of(2025, 12, 1).plusMonths(it.toLong()), 0) }
+        val labels = chartLabels(buckets, DashRange.ALL)
+        assertEquals("Dec 1", labels.first())
+        assertEquals("Jan 1", labels.last())
     }
 
     @Test fun rangeLabelCollapsesSameMonth() {

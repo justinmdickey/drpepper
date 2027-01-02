@@ -44,16 +44,25 @@ import dev.dickey.drpepper.data.PepperEntry
 import dev.dickey.drpepper.data.Stats
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.roundToInt
 
 /** Dashboard ranges: chip label, day count and the hero's "Last …" caption. */
-enum class DashRange(val days: Int, val chipLabel: String, val heroLabel: String, val bucketLabel: String) {
+enum class DashRange(val days: Int?, val chipLabel: String, val heroLabel: String, val bucketLabel: String) {
     D7(7, "7d", "Last 7 days", "Daily"),
     D30(30, "30d", "Last 30 days", "Daily"),
     D90(90, "90d", "Last 90 days", "Weekly"),
-    Y1(365, "1y", "Last 12 months", "Monthly")
+    Y1(365, "1y", "Last 12 months", "Monthly"),
+    // days = null: no cutoff. Chart buckets every month from the first entry.
+    ALL(null, "All", "All time", "Monthly")
+}
+
+/** Months to bucket for All: first entry's month through today's month (12 when empty). */
+internal fun allMonths(entries: List<PepperEntry>, today: LocalDate): Int {
+    val first = entries.minOfOrNull { it.date() }?.withDayOfMonth(1) ?: return 12
+    return (ChronoUnit.MONTHS.between(first, today.withDayOfMonth(1)).toInt() + 1).coerceAtLeast(1)
 }
 
 private val ChartLeftPad = 18.dp // room for y tick labels
@@ -79,12 +88,13 @@ fun DashboardChart(
             DashRange.D30 -> Stats.dailyCounts(entries, 30, today)
             DashRange.D90 -> Stats.weekBuckets(entries, 13, today)
             DashRange.Y1 -> Stats.monthBuckets(entries, 12, today)
+            DashRange.ALL -> Stats.monthBuckets(entries, allMonths(entries, today), today)
         }
     }
     val ticks = when (range) {
         DashRange.D7, DashRange.D30 -> listOf(0f, 1f, 2f)
         DashRange.D90 -> listOf(0f, 7f, 14f)
-        DashRange.Y1 -> listOf(0f, 10f, 20f)
+        DashRange.Y1, DashRange.ALL -> listOf(0f, 10f, 20f)
     }
     var tapped by remember(entries, range) { mutableStateOf(-1) }
     val selected = if (tapped in buckets.indices) tapped else -1
@@ -144,7 +154,7 @@ internal fun chartLabels(buckets: List<DayCount>, range: DashRange): List<String
             listOf(0, buckets.size / 2, buckets.lastIndex).distinct().map { ShortDate.format(buckets[it].date) }
         DashRange.D90 ->
             pickLabelIndices(buckets.size, 5).map { ShortDate.format(buckets[it].date) }
-        DashRange.Y1 -> {
+        DashRange.Y1, DashRange.ALL -> {
             // Month names only while the span stays inside one year; otherwise "Jan 1" style.
             val ambiguous = buckets.first().date.year != buckets.last().date.year
             pickLabelIndices(buckets.size, 4).map { i ->

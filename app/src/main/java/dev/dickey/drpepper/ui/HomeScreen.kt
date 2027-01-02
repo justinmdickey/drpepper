@@ -58,7 +58,10 @@ fun HomeScreen(
 ) {
     var range by rememberSaveable { mutableStateOf(DashRange.D30) }
     val today = LocalDate.now()
-    val ranged = entries.filter { !it.date().isBefore(today.minusDays((range.days - 1).toLong())) }
+    // All (days == null) has no cutoff.
+    val ranged = range.days?.let { days ->
+        entries.filter { !it.date().isBefore(today.minusDays((days - 1).toLong())) }
+    } ?: entries
 
     Column(
         Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState())
